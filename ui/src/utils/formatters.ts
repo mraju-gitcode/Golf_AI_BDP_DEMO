@@ -88,10 +88,10 @@ export function getOutboxKindLabel(kind: string): string {
       return 'Email to customer';
     case 'forward':
       return 'Forwarded';
-    case 'teams':
-      return 'Microsoft Teams';
+    case 'notify':
+      return 'Email to owner';
     case 'approval':
-      return 'Approval card';
+      return 'CSR approval';
     default:
       return kind;
   }

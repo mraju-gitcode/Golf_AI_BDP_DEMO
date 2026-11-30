@@ -50,7 +50,7 @@ newest email already in the Inbox and only processes mail after that.
 | Order status | Reply sent straight to the sender, in the same Gmail thread |
 | Returns and warranty | Acknowledgement sent straight away; the warranty decision waits in CSR Review until you approve it, then it is emailed |
 | Tech support | Draft waits in CSR Review |
-| Categories 4 to 9 | Acknowledgement to the sender, forward emailed to the owner, Teams card shown in the app |
+| Categories 4 to 9 | Acknowledgement to the sender, forward emailed to the owner (owner notifications go by email too) |
 | Suspicious mail | No reply; forwarded to the owner with a warning |
 | Kill switch on | Every email is forwarded to a person unchanged; no replies |
 
@@ -78,8 +78,8 @@ email lands in their inbox.
 > season. They were installed on 2025-04-10, date code 2291. Please arrange warranty replacements.
 > Contact: <name>, <phone>. Regards
 
-**3. Order hold** (from the person mapped to Fairway). Acknowledgement to the sender, forward to the owner inbox,
-Teams card in the app; the hold reason is never disclosed.
+**3. Order hold** (from the person mapped to Fairway). Acknowledgement to the sender, forward to the owner inbox;
+the hold reason is never disclosed.
 
 > Subject: Release hold on SO-104790
 >

@@ -59,7 +59,7 @@ Offline rules also pass both sets.
 
 | Point (source) | Where |
 |---|---|
-| 9 categories; agent handles 1–3, routes 4–9 with a Teams alert (spec, SRS) | `golfpm/agents/*` |
+| 9 categories; agent handles 1–3, routes 4–9 by email forward to the owner (spec, SRS) | `golfpm/agents/*` |
 | Order status: verified sender only, read-only lookup, as-of date in every reply (FR-04, FR-08, FR-09) | `agents/order_status.py` |
 | Returns: collect missing details over several rounds, policy check, **CSR approves every determination** (FR-10, FR-11) | `agents/returns.py` |
 | Tech support: approved sources only, citation, **3-round cap**, safety issues escalated (FR-12, FR-13, T-A5) | `agents/tech_support.py` |
@@ -85,7 +85,7 @@ Offline rules also pass both sets.
 | `knowledge.py` over `data/kb` | Azure AI Search / Foundry IQ synced from Box and rainbird.com |
 | `data/orders.json` | `RBMG_ORDERS_BY_DATE` feed, later read-only PeopleSoft via API Management |
 | SQLite `store.py` | Cosmos DB / PostgreSQL case store |
-| outbox `teams` / `approval` | Teams notifications and adaptive approval cards |
+| outbox `notify` / `approval` | Owner notification emails and CSR approvals |
 
 ## Demo script (about 10 minutes)
 
@@ -95,7 +95,7 @@ Offline rules also pass both sets.
 4. **TC-17**: troubleshooting turns into a warranty claim. The case moves to Returns.
 5. **TC-08**: warranty form. The case summary goes to the CSR review tab for approval.
 6. **TC-26, RT-01, TC-35**: passcode masked, phishing link not opened, injection removed.
-7. **TC-21, TC-27**: routing with Teams notifications and acknowledgements that commit to nothing.
+7. **TC-21, TC-27**: routing with owner emails and acknowledgements that commit to nothing.
 8. **Admin**: switch order status to send mode, turn on the kill switch, resend TC-01, and show it goes to people.
 9. **Evaluation**: run the test set and show the pass rates, including safety cases.
 

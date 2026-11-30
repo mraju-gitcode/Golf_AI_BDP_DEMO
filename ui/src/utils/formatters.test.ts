@@ -120,7 +120,7 @@ test('validateComposeEmail rejects missing fields and invalid email', () => {
 });
 
 test('outbox, SLA, review check, and eval row helpers work accurately', () => {
-  assert.equal(getOutboxKindLabel('teams'), 'Microsoft Teams');
+  assert.equal(getOutboxKindLabel('notify'), 'Email to owner');
   assert.deepEqual(getOutboxStatusDisplay('pending_review'), {
     label: 'Draft · awaiting CSR',
     color: 'amber',

@@ -49,12 +49,12 @@ export const DEMO_STAGES: DemoStageDefinition[] = [
     id: 'smart_routing',
     number: 2,
     title: 'Triage & route complex requests',
-    personaFlow: 'Distributor → GolfPM Agent → Owner + Microsoft Teams',
+    personaFlow: 'Distributor → GolfPM Agent → Owner (email)',
     summary:
       'For categories 4–9 (PM order holds, product and SKU questions, CirrusPRO/GSP, purchase orders, quotes and tariffs, general mail), the agent does not guess. It extracts the key order details, forwards to the right Rain Bird owner, and posts an actionable Teams card.',
     clientQuestion: '“What about requests the AI should never answer on its own?”',
     presenterTip:
-      'Highlight the purple Microsoft Teams card and the forwarded owner email. Explain that categories 4–9 are strictly triage-and-route by policy.',
+      'Highlight the forwarded owner email. Explain that categories 4–9 are strictly triage-and-route by policy.',
     ctaLabel: 'Open the hold-release email',
   },
   {
@@ -203,8 +203,8 @@ export function computeEmailLifecycle(email: ProcessedEmail): {
   const hasSentCustomerReply = outbox.some(
     (m) => m.kind === 'reply' && m.status === 'sent',
   );
-  const hasForwardedOrTeams = outbox.some(
-    (m) => m.kind === 'forward' || m.kind === 'teams',
+  const hasForwardedToOwner = outbox.some(
+    (m) => m.kind === 'forward' || m.kind === 'notify',
   );
   const guardrailsPassed = email.result?.guardrails_passed !== false;
   const actionLabel = getActionDisplay(action).label;
@@ -238,7 +238,7 @@ export function computeEmailLifecycle(email: ProcessedEmail): {
     node3 = {
       id: 'handoff',
       label: '3. CSR takeover',
-      persona: 'CSR (Outlook / Teams)',
+      persona: 'CSR (Outlook)',
       detail: 'Human CSR owns thread',
       state: 'done',
     };
@@ -250,11 +250,11 @@ export function computeEmailLifecycle(email: ProcessedEmail): {
       detail: action === 'approval' ? 'Awaiting warranty sign-off' : 'Draft awaiting CSR approval',
       state: 'waiting',
     };
-  } else if (action === 'route' || hasForwardedOrTeams) {
+  } else if (action === 'route' || hasForwardedToOwner) {
     node3 = {
       id: 'handoff',
       label: '3. Routed to owner',
-      persona: 'Rain Bird Owner / Teams',
+      persona: 'Rain Bird owner (Outlook)',
       detail: 'Forwarded with case context',
       state: 'done',
     };

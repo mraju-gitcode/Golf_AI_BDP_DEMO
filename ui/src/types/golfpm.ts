@@ -138,7 +138,7 @@ export interface TraceStep {
 
 export interface OutboxMessage {
   id: string;
-  kind: 'reply' | 'forward' | 'teams' | 'approval' | string;
+  kind: 'reply' | 'forward' | 'notify' | 'approval' | string;
   recipient: string;
   subject: string;
   body: string;

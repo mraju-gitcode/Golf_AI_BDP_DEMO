@@ -8,7 +8,7 @@ App Password) in .env. Stands in for Microsoft Graph in production.
 - Never opens links or attachment contents; attachments are passed by name and type.
 - Replies go back in the same Gmail thread (In-Reply-To / References headers).
 - Forwards go to the owner addresses in demo_config.json; owners without an address
-  are shown in the app only. Teams cards and approval cards stay in the app.
+  are shown in the app only. Owner notifications are emailed like forwards; CSR approvals stay in the app.
 - Only emails that arrived through the mailbox ever trigger outgoing mail, so the
   synthetic test cases never send real email.
 """
@@ -196,17 +196,17 @@ class Mailbox:
         inbound = store.mail_for_email(item.get("email_id"))
         if not inbound or not self.s.send_enabled:
             return  # only live mail sends real email
-        if item["kind"] in ("teams", "approval"):
+        if item["kind"] == "approval":
             return  # shown in the app
         to: list[str] = []
         if item["kind"] == "reply":
             to = [a.strip() for a in item["recipient"].split(",") if "@" in a]
-        elif item["kind"] == "forward":
+        elif item["kind"] in ("forward", "notify"):
             owners = DEMO.get("owners", {})
             addr = owners.get(item["recipient"]) or owners.get("*")
             if not addr:
                 store.log(item["case_id"], item["email_id"], "mailbox",
-                          f"Forward to {item['recipient']} shown in the app (no address set for this owner)")
+                          f"{'Forward' if item['kind'] == 'forward' else 'Notification'} to {item['recipient']} shown in the app (no address set for this owner)")
                 return
             to = [addr]
         if to:
@@ -231,7 +231,7 @@ class Mailbox:
                 smtp.send_message(msg)
             store.mail_register(msg_id, item["email_id"], inbound.get("thread_id"), "out", [])
             self.status["sent"] += 1
-            what = "Reply emailed to" if item["kind"] == "reply" else "Forward emailed to"
+            what = {"reply": "Reply emailed to", "forward": "Forward emailed to"}.get(item["kind"], "Notification emailed to")
             store.log(item["case_id"], item["email_id"], "mailbox", f"{what} {', '.join(to)}")
         except Exception as exc:
             self.status["last_error"] = f"Send failed: {type(exc).__name__}: {exc}"

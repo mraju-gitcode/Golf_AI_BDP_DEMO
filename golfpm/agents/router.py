@@ -1,5 +1,5 @@
 """Categories 4-9: route to the named owner with the details extracted, plus a
-Teams notification and a short acknowledgement. The agent never approves,
+notification email and a short acknowledgement. The agent never approves,
 releases, prices, quotes or accepts anything here.
 """
 from __future__ import annotations

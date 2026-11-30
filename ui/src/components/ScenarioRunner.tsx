@@ -30,7 +30,7 @@ const PIPELINE = [
   { label: 'Triage', hint: 'Model picks 1 of 9 categories with a confidence score' },
   { label: 'Agent', hint: 'Looks up data or approved documents and drafts the reply' },
   { label: 'Output checks', hint: 'No prices, no other customer data, sources cited' },
-  { label: 'Delivery', hint: 'Send, draft for a CSR, approval card or forward + Teams' },
+  { label: 'Delivery', hint: 'Send, draft for a CSR, CSR approval or forward to the owner' },
 ];
 
 const DOT: Record<ReturnType<typeof getTraceDotTone>, string> = {

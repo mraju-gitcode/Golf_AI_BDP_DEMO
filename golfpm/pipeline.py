@@ -246,16 +246,20 @@ def node_deliver(state: State) -> State:
             store.add_outbox(cid, eid, "approval", d["approval"]["to"], f"Approve warranty determination: {email['subject']}",
                              d["approval"]["summary"], "pending_approval",
                              {"proposed_reply": d["approval"]["proposed_reply"], "customer": email["from"], "subject": sent_subject})
-            _log(state, "deliver", "Teams approval card sent to CSR (approve / edit / reject)")
+            _log(state, "deliver", "Approval request placed in the CSR Review queue (approve / edit / reject)")
+        notes = [n for n in (d.get("teams"), d.get("extra_teams")) if n]
         if d.get("forward"):
-            body = d["forward"]["summary"] + "\n\n--- Original email (attachments forwarded unchanged) ---\n" + state["intake"]["masked_body"]
+            # Email only: a notification for the forward's owner goes at the top of the forward, not as a second email.
+            top = [n["text"] for n in notes if n["to"] == d["forward"]["to"]]
+            notes = [n for n in notes if n["to"] != d["forward"]["to"]]
+            body = "".join(t + "\n\n" for t in top) + d["forward"]["summary"] + "\n\n--- Original email (attachments forwarded unchanged) ---\n" + state["intake"]["masked_body"]
             store.add_outbox(cid, eid, "forward", d["forward"]["to"], f"FW: {email['subject']}", body, "sent",
                              {"attachments": [a["name"] for a in state["intake"]["attachments"] if a["status"] != "quarantined"]})
             _log(state, "deliver", f"Forwarded to {d['forward']['to']}")
-        for teams in (d.get("teams"), d.get("extra_teams")):
-            if teams:
-                store.add_outbox(cid, eid, "teams", teams["to"], "Teams notification", teams["text"] + f"\nCase {cid}", "sent")
-                _log(state, "deliver", f"Teams notification to {teams['to']}")
+        for note in notes:
+            store.add_outbox(cid, eid, "notify", note["to"], f"GolfPM notification: {email['subject']}",
+                             note["text"] + f"\nCase {cid}", "sent")
+            _log(state, "deliver", f"Notification emailed to {note['to']}")
         if d.get("child_case"):
             cc = d["child_case"]
             child = store.create_case(f"{case['thread_id']}-C2", email["from"], f"[split] {email['subject']}", case["account_id"])

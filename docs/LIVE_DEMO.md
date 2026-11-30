@@ -62,8 +62,12 @@ OPENAI_API_KEY=sk-...
 GOLFPM_MAILBOX_ADDRESS=<demo mailbox address>
 GOLFPM_MAILBOX_PASSWORD=<16-character App Password>
 GOLFPM_MAILBOX_NAME=GolfPM Team
+GOLFPM_MAILBOX_LABEL=GolfPM shared mailbox
 GOLFPM_POLL_SECONDS=5
 ```
+
+`GOLFPM_MAILBOX_NAME` is the sender name people see on replies. `GOLFPM_MAILBOX_LABEL` is what the app shows
+for the mailbox, so the demo Gmail address stays off screen (hover over the label to see it).
 
 **`demo_config.json`**: use the file Mani sends, or copy `demo_config.example.json` and fill it in:
 

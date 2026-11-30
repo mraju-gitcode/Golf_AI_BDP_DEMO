@@ -23,6 +23,7 @@ export type DocumentPreview =
 export interface LiveStatus {
   enabled: boolean;
   address?: string;
+  label?: string;
   poll_seconds?: number;
   connected?: boolean;
   last_poll_at?: number | null;

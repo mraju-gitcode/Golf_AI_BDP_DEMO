@@ -47,6 +47,8 @@ class MailboxSettings:
         self.smtp_port = int(_env("GOLFPM_SMTP_PORT", "465"))
         self.poll_seconds = max(3, int(_env("GOLFPM_POLL_SECONDS", "10")))
         self.display_name = _env("GOLFPM_MAILBOX_NAME", "GolfPM Team")
+        # What the app shows for the mailbox; the real address stays out of view (hover shows it).
+        self.label = _env("GOLFPM_MAILBOX_LABEL", "GolfPM shared mailbox")
         self.send_enabled = _env("GOLFPM_SEND_EMAIL", "true").lower() != "false"
 
     @property
@@ -106,7 +108,7 @@ class Mailbox:
         self.stop_event = threading.Event()
         self.thread: threading.Thread | None = None
         self.sender = ThreadPoolExecutor(max_workers=2)
-        self.status = {"enabled": self.s.configured, "address": self.s.address, "poll_seconds": self.s.poll_seconds,
+        self.status = {"enabled": self.s.configured, "address": self.s.address, "label": self.s.label, "poll_seconds": self.s.poll_seconds,
                        "connected": False, "last_poll_at": None, "last_error": None, "received": 0, "sent": 0,
                        "processing": []}
 
@@ -119,7 +121,7 @@ class Mailbox:
             typ, data = self.imap.uid("search", None, "ALL")
             uids = [int(u) for u in (data[0] or b"").split()]
             self.last_uid = max(uids) if uids else 0
-            store.log(None, None, "mailbox", f"Connected to {self.s.address}; watching for new email")
+            store.log(None, None, "mailbox", f"Connected to the {self.s.label}; watching for new email")
         self.status.update(connected=True, last_error=None)
 
     def poll_once(self) -> int:

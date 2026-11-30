@@ -139,7 +139,7 @@ export function DashboardView({ metrics, loading, onRefresh }: DashboardViewProp
             </span>
           </div>
           <div className="text-xs text-[#6F7F77] dark:text-[#96A89E] mt-1">
-            {metrics?.kill_switch ? 'Kill switch active' : 'Normal operation'}
+            {metrics?.kill_switch ? 'Automation off' : 'Normal operation'}
           </div>
         </div>
       </div>

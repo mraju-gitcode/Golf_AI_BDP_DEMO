@@ -226,6 +226,13 @@ export default function App() {
     })();
   }, [checkHealth, loadInboxData, loadReviewQueue, loadConfig]);
 
+  // Dashboard stays current while it is open (new mail, CSR decisions, automation changes)
+  useEffect(() => {
+    if (activeSection !== 'dashboard' || backendStatus === 'unreachable') return;
+    const t = setInterval(() => void loadMetrics(true), 3000);
+    return () => clearInterval(t);
+  }, [activeSection, backendStatus, loadMetrics]);
+
   // Refresh relevant data when switching tabs
   useEffect(() => {
     if (activeSection === 'settings') {
@@ -308,6 +315,7 @@ export default function App() {
             const newest = fresh[0];
             pushToast(`New email from ${newest.from_addr}: ${newest.subject}`, 'success');
             void loadReviewQueue(true);
+            void loadMetrics(true);
             try {
               const full = await golfpmApi.getEmail(newest.id);
               if (alive) {

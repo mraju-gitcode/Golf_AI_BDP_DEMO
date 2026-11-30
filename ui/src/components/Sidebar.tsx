@@ -39,7 +39,6 @@ export function Sidebar({
       icon: ClipboardCheck,
       badge: reviewCount,
     },
-    { id: 'knowledge', label: 'Knowledge Sources', shortLabel: 'Knowledge', icon: Library },
   ];
 
   const managementItems: NavItem[] = [
@@ -50,13 +49,7 @@ export function Sidebar({
       shortLabel: 'Settings',
       icon: SlidersHorizontal,
     },
-    { id: 'scenarios', label: 'Test Scenarios', shortLabel: 'Scenarios', icon: Database },
-    {
-      id: 'testing',
-      label: 'Quality & Testing',
-      shortLabel: 'Testing',
-      icon: FlaskConical,
-    },
+    { id: 'knowledge', label: 'Knowledge Sources', shortLabel: 'Knowledge', icon: Library },
   ];
 
   const allItems = [...workspaceItems, ...managementItems];
@@ -113,7 +106,7 @@ export function Sidebar({
       >
         <nav className="flex-1 py-5">
           {renderDesktopGroup('Workspace', workspaceItems)}
-          {renderDesktopGroup('Management', managementItems)}
+          {renderDesktopGroup('Administration', managementItems)}
         </nav>
 
         <div className="px-4 py-4 border-t border-[#DDE4E0] dark:border-[#24342C] text-[11px] leading-relaxed text-[#6F7F77] dark:text-[#86998F]">

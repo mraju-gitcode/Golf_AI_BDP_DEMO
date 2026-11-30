@@ -210,6 +210,8 @@ function OutboxCard({ message }: { message: OutboxMessage }) {
   );
 }
 
+const SHOW_JOURNEY_STRIP = false;
+
 export function InboxView({
   testCases,
   processedEmails,
@@ -769,7 +771,7 @@ export function InboxView({
               )}
 
               {/* Outcome Tiles Row */}
-              <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-2.5 pt-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                 {/* Tile 1: Solid Green Outcome Tile */}
                 <div className="rounded-lg bg-[#018752] dark:bg-[#018752] text-white p-3">
                   <div className="text-[10.5px] font-display font-bold uppercase tracking-wider text-white/80">
@@ -794,35 +796,6 @@ export function InboxView({
                   </div>
                 </div>
 
-                {/* Tile 3: Confidence % */}
-                <div className="rounded-lg bg-[#F4F6F5] dark:bg-[#101814] border border-[#E4EAE6] dark:border-[#24342C] p-3">
-                  <div className="text-[10.5px] font-display font-bold uppercase tracking-wider text-[#6F7F77] dark:text-[#8DA196]">
-                    Confidence
-                  </div>
-                  <div className="font-display font-bold text-base text-[#1D2A24] dark:text-[#EAF1ED] mt-1 tabular-nums">
-                    {normalizePercent(selectedEmail.result?.confidence)}%
-                  </div>
-                </div>
-
-                {/* Tile 4: Handled in ms */}
-                <div className="rounded-lg bg-[#F4F6F5] dark:bg-[#101814] border border-[#E4EAE6] dark:border-[#24342C] p-3">
-                  <div className="text-[10.5px] font-display font-bold uppercase tracking-wider text-[#6F7F77] dark:text-[#8DA196]">
-                    Handled in
-                  </div>
-                  <div className="font-display font-bold text-base text-[#1D2A24] dark:text-[#EAF1ED] mt-1 tabular-nums">
-                    {selectedEmail.result?.duration_ms ?? 0} ms
-                  </div>
-                </div>
-
-                {/* Tile 5: Case ID */}
-                <div className="rounded-lg bg-[#F4F6F5] dark:bg-[#101814] border border-[#E4EAE6] dark:border-[#24342C] p-3 col-span-2 sm:col-span-1">
-                  <div className="text-[10.5px] font-display font-bold uppercase tracking-wider text-[#6F7F77] dark:text-[#8DA196]">
-                    Case ID
-                  </div>
-                  <div className="font-mono font-semibold text-xs text-[#1D2A24] dark:text-[#EAF1ED] mt-1.5 truncate">
-                    {selectedEmail.case_id || '-'}
-                  </div>
-                </div>
               </div>
 
               {/* Reason Banner with Green Left Border */}
@@ -831,23 +804,22 @@ export function InboxView({
                   <div className="text-[13px] font-medium text-[#1D2A24] dark:text-[#EAF1ED] leading-relaxed">
                     {selectedEmail.result.reason}
                   </div>
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[#6F7F77] dark:text-[#8DA196] mt-1">
-                    {selectedEmail.result.method && (
-                      <span>Method: {selectedEmail.result.method}</span>
-                    )}
-                    {selectedEmail.result.mode && <span>· Mode: {selectedEmail.result.mode}</span>}
-                    {typeof selectedEmail.result.guardrails_passed === 'boolean' && (
-                      <span>
-                        · Output checks:{' '}
-                        {selectedEmail.result.guardrails_passed ? 'Passed' : 'Flagged'}
-                      </span>
-                    )}
-                  </div>
                 </div>
               )}
 
-              {/* 4-Step Customer Journey Lifecycle Strip */}
-              {lifecycle && (
+              {lifecycle?.needsCsrReview && (
+                <button
+                  type="button"
+                  onClick={onOpenCsrReview}
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#018752] dark:text-[#2FB06A] hover:text-[#006A40] dark:hover:text-[#6EE09F] cursor-pointer"
+                >
+                  <span>Continue in CSR Review</span>
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
+
+              {/* Journey strip hidden for client demos (backend detail) */}
+              {SHOW_JOURNEY_STRIP && lifecycle && (
                 <div className="pt-2 border-t border-[#EEF2F0] dark:border-[#24342C] space-y-2.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="text-[11px] font-display font-bold uppercase tracking-wider text-[#6F7F77] dark:text-[#8DA196]">

@@ -99,8 +99,8 @@ export function SettingsView({
             Agent Settings
           </h1>
           <p className="text-sm text-[#6F7F77] dark:text-[#96A89E] mt-0.5">
-            Control the global kill switch, per-category draft vs. auto-send posture, and reply
-            policy.
+            Turn AI agent automation on or off, choose draft or direct send per request type, and set
+            reply policy.
           </p>
         </div>
 
@@ -117,10 +117,10 @@ export function SettingsView({
 
       {/* Kill-Switch Panel */}
       <section
-        aria-label="Global kill switch"
+        aria-label="AI agent automation"
         className={`rounded-[10px] border p-5 transition-colors flex flex-wrap items-center justify-between gap-4 ${
           killSwitchOn
-            ? 'bg-[#FDECEC] dark:bg-[#331616] border-[#F7C5C2] dark:border-[#6B2626]'
+            ? 'bg-[#FFFBEB] dark:bg-[#2B210B] border-[#F6DB93] dark:border-[#574212]'
             : 'bg-white dark:bg-[#16201B] border-[#DDE4E0] dark:border-[#24342C]'
         }`}
       >
@@ -128,7 +128,7 @@ export function SettingsView({
           <div
             className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${
               killSwitchOn
-                ? 'bg-[#D92D20] text-white'
+                ? 'bg-[#946200] text-white'
                 : 'bg-[#E6F3ED] dark:bg-[#173326] text-[#018752] dark:text-[#2FB06A]'
             }`}
           >
@@ -137,17 +137,17 @@ export function SettingsView({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="font-display font-bold text-base text-[#1D2A24] dark:text-[#EAF1ED]">
-                Emergency kill switch
+                AI agent automation
               </h2>
               <ToneBadge
-                label={killSwitchOn ? 'Agent paused' : 'Agent active'}
-                tone={killSwitchOn ? 'red' : 'green'}
+                label={killSwitchOn ? 'Automation off' : 'Automation on'}
+                tone={killSwitchOn ? 'amber' : 'green'}
               />
             </div>
             <p className="text-sm text-[#4C5C54] dark:text-[#B3C2BA] mt-1 leading-relaxed">
               {killSwitchOn
-                ? 'All incoming GolfPM emails bypass automation and are routed directly to human CSRs.'
-                : 'When switched on, GolfPM Assist immediately stops sending or drafting and forwards every new email straight to people.'}
+                ? 'Automation is off: every new GolfPM email goes straight to a person, and nothing is drafted or sent automatically.'
+                : 'Turn off during an outage or planned maintenance. While off, every new email goes straight to a person.'}
             </p>
           </div>
         </div>
@@ -155,25 +155,25 @@ export function SettingsView({
         <button
           type="button"
           role="switch"
-          aria-checked={killSwitchOn}
-          aria-label="Toggle emergency kill switch"
+          aria-checked={!killSwitchOn}
+          aria-label="Toggle AI agent automation"
           disabled={savingKey === 'kill_switch'}
           onClick={() =>
             onUpdateConfig(
               { kill_switch: !killSwitchOn },
               'kill_switch',
               !killSwitchOn
-                ? 'Kill switch enabled: agent paused'
-                : 'Kill switch disabled: agent resumed',
+                ? 'AI agent automation turned off'
+                : 'AI agent automation turned on',
             )
           }
           className={`relative inline-flex h-10 w-[72px] shrink-0 items-center rounded-full p-1 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#018752] disabled:opacity-60 ${
-            killSwitchOn ? 'bg-[#D92D20]' : 'bg-[#CBD5D0] dark:bg-[#2F4138]'
+            killSwitchOn ? 'bg-[#CBD5D0] dark:bg-[#2F4138]' : 'bg-[#018752]'
           }`}
         >
           <span
             className={`inline-block h-8 w-8 rounded-full bg-white shadow-sm transform transition-transform ${
-              killSwitchOn ? 'translate-x-8' : 'translate-x-0'
+              killSwitchOn ? 'translate-x-0' : 'translate-x-8'
             }`}
           />
         </button>

@@ -44,7 +44,7 @@ function sentMapFromEmails(emails: ProcessedEmail[]): Record<string, string> {
 }
 
 export default function App() {
-  const [activeSection, setActiveSection] = useState<NavSection>('inbox');
+  const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.localStorage.getItem('golfpm_theme') === 'dark';

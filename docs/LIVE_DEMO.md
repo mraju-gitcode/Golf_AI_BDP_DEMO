@@ -106,8 +106,8 @@ The app reads `.env` and `demo_config.json` only at start, so restart it after c
 
 | Menu | Screen | What it shows |
 |---|---|---|
-| Workspace | GolfPM Inbox | Each email as it arrives, its outcome and request type, and what was sent |
-| Workspace | CSR Review | Warranty decisions and drafts waiting for a CSR: approve, edit or reject |
+| Email Simulation | GolfPM Inbox | Each email as it arrives, its outcome and request type, and what was sent |
+| Email Simulation | CSR Review | Warranty decisions and drafts waiting for a CSR: approve, edit or reject |
 | Administration | Dashboard | Emails received, handled by the AI agent, routed, waiting for a CSR; refreshes on its own |
 | Administration | Agent Settings | **AI agent automation** on/off, and draft or direct send for each request type |
 | Administration | Knowledge Sources | The approved sources the AI agent may use |

@@ -52,7 +52,7 @@ export function Sidebar({
     { id: 'knowledge', label: 'Knowledge Sources', shortLabel: 'Knowledge', icon: Library },
   ];
 
-  const allItems = [...workspaceItems, ...managementItems];
+  const allItems = [...managementItems, ...workspaceItems];
 
   const renderDesktopGroup = (title: string, items: NavItem[]) => (
     <div className="mb-6">
@@ -105,8 +105,8 @@ export function Sidebar({
         className="hidden lg:flex lg:flex-col w-[220px] shrink-0 bg-white dark:bg-[#16201B] border-r border-[#DDE4E0] dark:border-[#24342C] min-h-[calc(100vh-64px)]"
       >
         <nav className="flex-1 py-5">
-          {renderDesktopGroup('Workspace', workspaceItems)}
           {renderDesktopGroup('Administration', managementItems)}
+          {renderDesktopGroup('Email Simulation', workspaceItems)}
         </nav>
 
         <div className="px-4 py-4 border-t border-[#DDE4E0] dark:border-[#24342C] text-[11px] leading-relaxed text-[#6F7F77] dark:text-[#86998F]">

@@ -26,14 +26,14 @@ export const DEFAULT_CATEGORY_NAMES: Record<string, string> = {
 
 const ACTION_MAP: Record<string, ActionDisplay> = {
   reply: { label: 'Answered', color: 'green' },
-  ask: { label: 'Asked customer', color: 'blue' },
-  approval: { label: 'Sent for approval', color: 'amber' },
+  ask: { label: 'Asked for details', color: 'blue' },
+  approval: { label: 'Awaiting CSR approval', color: 'amber' },
   route: { label: 'Routed to owner', color: 'blue' },
-  escalate: { label: 'Escalated', color: 'red' },
+  escalate: { label: 'Passed to a person', color: 'red' },
   review: { label: 'CSR review', color: 'amber' },
   file: { label: 'Filed, no reply', color: 'grey' },
-  ignore: { label: 'Ignored', color: 'grey' },
-  human: { label: 'Sent to people (kill switch)', color: 'red' },
+  ignore: { label: 'No reply needed', color: 'grey' },
+  human: { label: 'Sent to a person', color: 'red' },
 };
 
 export function getActionDisplay(action?: string | null): ActionDisplay {

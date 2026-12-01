@@ -18,15 +18,15 @@ import {
 
 test('getActionDisplay maps all documented result.action values', () => {
   assert.deepEqual(getActionDisplay('reply'), { label: 'Answered', color: 'green' });
-  assert.deepEqual(getActionDisplay('ask'), { label: 'Asked customer', color: 'blue' });
-  assert.deepEqual(getActionDisplay('approval'), { label: 'Sent for approval', color: 'amber' });
+  assert.deepEqual(getActionDisplay('ask'), { label: 'Asked for details', color: 'blue' });
+  assert.deepEqual(getActionDisplay('approval'), { label: 'Awaiting CSR approval', color: 'amber' });
   assert.deepEqual(getActionDisplay('route'), { label: 'Routed to owner', color: 'blue' });
-  assert.deepEqual(getActionDisplay('escalate'), { label: 'Escalated', color: 'red' });
+  assert.deepEqual(getActionDisplay('escalate'), { label: 'Passed to a person', color: 'red' });
   assert.deepEqual(getActionDisplay('review'), { label: 'CSR review', color: 'amber' });
   assert.deepEqual(getActionDisplay('file'), { label: 'Filed, no reply', color: 'grey' });
-  assert.deepEqual(getActionDisplay('ignore'), { label: 'Ignored', color: 'grey' });
+  assert.deepEqual(getActionDisplay('ignore'), { label: 'No reply needed', color: 'grey' });
   assert.deepEqual(getActionDisplay('human'), {
-    label: 'Sent to people (kill switch)',
+    label: 'Sent to a person',
     color: 'red',
   });
 });

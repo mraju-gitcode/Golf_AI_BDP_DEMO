@@ -212,6 +212,90 @@ function OutboxCard({ message }: { message: OutboxMessage }) {
 
 const SHOW_JOURNEY_STRIP = false;
 
+/** First meaningful line of an email body, without the greeting. */
+function previewLine(body: string): string {
+  const lines = (body || '')
+    .split('\n')
+    .map((l) => l.trim())
+    .filter((l) => l && !/^(hi|hello|dear|hey|good (morning|afternoon))\b.{0,30}[,!]?$/i.test(l));
+  const text = lines.join(' ');
+  return text.length > 90 ? `${text.slice(0, 90)}…` : text;
+}
+
+/** "just now", "12 min ago", or a clock time; received_at is epoch seconds from the API. */
+function receivedLabel(value?: string | number | null): string {
+  if (value === undefined || value === null || value === '') return '';
+  const n = typeof value === 'number' ? value : Number(value);
+  const date = Number.isFinite(n) ? new Date(n * 1000) : new Date(String(value));
+  if (Number.isNaN(date.getTime())) return '';
+  const mins = Math.round((Date.now() - date.getTime()) / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins} min ago`;
+  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+/** One outbound email, shown the way it lands in an inbox. */
+function MailCard({ message, mailbox, onOpenCsrReview }: { message: OutboxMessage; mailbox: string; onOpenCsrReview: () => void }) {
+  const kind = message.kind.toLowerCase();
+  const pending = message.status === 'pending_review' || message.status === 'pending_approval';
+  const body =
+    kind === 'approval' && typeof message.meta?.proposed_reply === 'string'
+      ? (message.meta.proposed_reply as string)
+      : message.body;
+  const heading =
+    kind === 'reply'
+      ? pending ? 'Reply drafted, waiting for a CSR' : 'Reply sent to the customer'
+      : kind === 'approval'
+        ? 'Warranty decision drafted, waiting for CSR approval'
+        : kind === 'forward'
+          ? `Forwarded to ${message.recipient}`
+          : `Notification to ${message.recipient}`;
+  const tone = pending ? 'amber' : kind === 'reply' ? 'green' : 'blue';
+  const toneStyles = {
+    green: 'border-[#BFE0D0] dark:border-[#245039]',
+    amber: 'border-[#F6DB93] dark:border-[#574212]',
+    blue: 'border-[#C9DCEB] dark:border-[#214563]',
+  }[tone];
+  const dot = { green: 'bg-[#018752]', amber: 'bg-[#F2A900]', blue: 'bg-[#0072BC]' }[tone];
+  return (
+    <article className={`rounded-[10px] border bg-white dark:bg-[#131C18] overflow-hidden ${toneStyles}`}>
+      <header className="px-4 py-2.5 border-b border-[#EEF2F0] dark:border-[#22322A] flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 text-[12.5px] font-semibold text-[#1D2A24] dark:text-[#EAF1ED]">
+          <span className={`w-2 h-2 rounded-full ${dot}`} aria-hidden="true" />
+          {heading}
+        </span>
+        {pending && (
+          <button
+            type="button"
+            onClick={onOpenCsrReview}
+            className="inline-flex items-center gap-1 text-xs font-semibold text-[#018752] dark:text-[#2FB06A] hover:text-[#006A40] cursor-pointer"
+          >
+            <span>Open in CSR Review</span>
+            <ArrowRight className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </header>
+      <div className="px-4 pt-3 text-[12px] text-[#6F7F77] dark:text-[#96A89E] space-y-0.5">
+        <div>
+          From <span className="text-[#34453D] dark:text-[#C5D3CB] font-medium">GolfPM Team</span>
+          {mailbox && <span> &lt;{mailbox}&gt;</span>}
+        </div>
+        <div>
+          To <span className="text-[#34453D] dark:text-[#C5D3CB] font-medium">{kind === 'approval' ? (message.meta?.customer as string) || message.recipient : message.recipient}</span>
+        </div>
+        {(kind === 'approval' ? (message.meta?.subject as string) || message.subject : message.subject) && (
+          <div className="pt-1 text-[13px] font-semibold text-[#1D2A24] dark:text-[#EAF1ED]">
+            {kind === 'approval' ? (message.meta?.subject as string) || message.subject : message.subject}
+          </div>
+        )}
+      </div>
+      <div className="px-4 pt-2 pb-4 text-[13.5px] text-[#1D2A24] dark:text-[#DCE6E0] whitespace-pre-wrap leading-relaxed break-words">
+        {body}
+      </div>
+    </article>
+  );
+}
+
 export function InboxView({
   testCases,
   processedEmails,
@@ -255,6 +339,14 @@ export function InboxView({
     subject?: string;
     body?: string;
   }>({});
+
+  useEffect(() => {
+    if (live && !selectedEmail && !openScenario && processedEmails.length > 0) {
+      onSelectProcessedEmail(processedEmails[0].id);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [Boolean(live), selectedEmail?.id, processedEmails.length]);
+  const [showSteps, setShowSteps] = useState(false);
 
   const filteredScenarios = useMemo(
     () => filterTestCases(testCases, scenarioFilter, scenarioQuery),
@@ -539,9 +631,9 @@ export function InboxView({
                   <div className="text-[12.5px] font-medium text-[#1D2A24] dark:text-[#DCE6E0] truncate mt-0.5">
                     {item.subject}
                   </div>
-                  <div className="flex items-center justify-between gap-2 mt-1 text-[11px] font-mono text-[#6F7F77] dark:text-[#96A89E]">
-                    <span>{item.id}</span>
-                    <span>{item.case_id}</span>
+                  <div className="flex items-center justify-between gap-3 mt-1 text-[11.5px] text-[#6F7F77] dark:text-[#96A89E]">
+                    <span className="truncate">{previewLine(item.body)}</span>
+                    <span className="shrink-0 tabular-nums">{receivedLabel(item.received_at as unknown as number)}</span>
                   </div>
                 </button>
               );
@@ -683,7 +775,7 @@ export function InboxView({
             </h2>
             <p className="text-sm text-[#6F7F77] dark:text-[#96A89E] max-w-md mx-auto mt-1.5 leading-relaxed">
               {live
-                ? `Send an email to the ${live.label || live.address}. It appears here within ${live.poll_seconds ?? 10} seconds, and you can follow every step in Live activity.`
+                ? `Send an email to the ${live.label || live.address}. It appears here within ${live.poll_seconds ?? 10} seconds.`
                 : 'Click any incoming email scenario on the left, or compose a custom message, to watch the triage, guardrails, and delivery trace step by step.'}
             </p>
           </div>
@@ -708,7 +800,10 @@ export function InboxView({
                       <span className="font-semibold text-[#1D2A24] dark:text-[#DCE6E0]">
                         {extractSenderName(selectedSender)}
                       </span>
-                      <span className="font-mono break-all">&lt;{selectedSender}&gt;</span>
+                      <span className="break-all">&lt;{selectedSender}&gt;</span>
+                      {receivedLabel(selectedEmail.received_at as unknown as number) && (
+                        <span>· {receivedLabel(selectedEmail.received_at as unknown as number)}</span>
+                      )}
                       {selectedEmail.cc && selectedEmail.cc.length > 0 && (
                         <span className="break-all">
                           · CC: <span className="font-mono">{selectedEmail.cc.join(', ')}</span>
@@ -770,53 +865,17 @@ export function InboxView({
                 </div>
               )}
 
-              {/* Outcome Tiles Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                {/* Tile 1: Solid Green Outcome Tile */}
-                <div className="rounded-lg bg-[#018752] dark:bg-[#018752] text-white p-3">
-                  <div className="text-[10.5px] font-display font-bold uppercase tracking-wider text-white/80">
-                    Outcome
-                  </div>
-                  <div className="font-display font-bold text-sm mt-1 leading-tight">
-                    {selectedAction.label}
-                  </div>
-                </div>
-
-                {/* Tile 2: Category */}
-                <div className="rounded-lg bg-[#F4F6F5] dark:bg-[#101814] border border-[#E4EAE6] dark:border-[#24342C] p-3">
-                  <div className="text-[10.5px] font-display font-bold uppercase tracking-wider text-[#6F7F77] dark:text-[#8DA196]">
-                    Category
-                  </div>
-                  <div className="font-display font-bold text-[13px] text-[#1D2A24] dark:text-[#EAF1ED] mt-1 leading-tight">
-                    {formatCategoryLabel(
-                      selectedEmail.result?.category,
-                      selectedEmail.result?.category_name,
-                      categoryNameMap,
-                    )}
-                  </div>
-                </div>
-
+              {/* Status line */}
+              <div className="flex flex-wrap items-center gap-2 text-[12.5px] text-[#4C5C54] dark:text-[#B3C2BA]">
+                <ToneBadge label={selectedAction.label} tone={selectedAction.color} />
+                <span>
+                  {formatCategoryLabel(
+                    selectedEmail.result?.category,
+                    selectedEmail.result?.category_name,
+                    categoryNameMap,
+                  )}
+                </span>
               </div>
-
-              {/* Reason Banner with Green Left Border */}
-              {selectedEmail.result?.reason && (
-                <div className="rounded-r-lg border border-[#DDE4E0] dark:border-[#24342C] border-l-[4px] border-l-[#018752] dark:border-l-[#2FB06A] bg-[#F7FAF8] dark:bg-[#111B16] px-4 py-3">
-                  <div className="text-[13px] font-medium text-[#1D2A24] dark:text-[#EAF1ED] leading-relaxed">
-                    {selectedEmail.result.reason}
-                  </div>
-                </div>
-              )}
-
-              {lifecycle?.needsCsrReview && (
-                <button
-                  type="button"
-                  onClick={onOpenCsrReview}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#018752] dark:text-[#2FB06A] hover:text-[#006A40] dark:hover:text-[#6EE09F] cursor-pointer"
-                >
-                  <span>Continue in CSR Review</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              )}
 
               {/* Journey strip hidden for client demos (backend detail) */}
               {SHOW_JOURNEY_STRIP && lifecycle && (
@@ -876,26 +935,45 @@ export function InboxView({
               )}
             </div>
 
-            {/* Bottom Two Side-by-Side Cards: Trace Timeline + Outbox */}
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-5">
-              {/* How the agent handled it */}
-              <div className="rb-card p-5">
-                <div className="flex items-center justify-between gap-2 pb-3 mb-4 border-b border-[#EEF2F0] dark:border-[#24342C]">
-                  <h2 className="font-display font-bold text-[15px] text-[#1D2A24] dark:text-[#EAF1ED]">
-                    How the agent handled it
-                  </h2>
-                  <span className="text-xs font-mono text-[#6F7F77] dark:text-[#8DA196] tabular-nums">
+            {/* Conversation: what went out, as emails */}
+            <div className="rb-card p-5 space-y-3.5">
+              <h2 className="font-display font-bold text-[15px] text-[#1D2A24] dark:text-[#EAF1ED]">
+                Replies and forwards
+              </h2>
+              {!selectedEmail.outbox || selectedEmail.outbox.length === 0 ? (
+                <p className="text-sm text-[#6F7F77] dark:text-[#96A89E]">No email was sent for this message.</p>
+              ) : (
+                selectedEmail.outbox
+                  .filter((m) => m.kind.toLowerCase() !== 'notify')
+                  .map((msg) => (
+                    <MailCard key={msg.id} message={msg} mailbox={live?.address ?? ''} onOpenCsrReview={onOpenCsrReview} />
+                  ))
+              )}
+            </div>
+
+            {/* Agent steps, collapsed by default */}
+            <div className="rb-card">
+              <button
+                type="button"
+                onClick={() => setShowSteps((v) => !v)}
+                aria-expanded={showSteps}
+                className="w-full px-5 py-3.5 flex items-center justify-between text-left cursor-pointer"
+              >
+                <span className="font-display font-bold text-[14px] text-[#1D2A24] dark:text-[#EAF1ED]">
+                  Agent steps
+                  <span className="ml-2 text-xs font-normal text-[#6F7F77] dark:text-[#96A89E]">
                     {(selectedEmail.trace ?? []).length} steps
                   </span>
-                </div>
-
-                {!selectedEmail.trace || selectedEmail.trace.length === 0 ? (
-                  <p className="text-sm text-[#6F7F77] dark:text-[#96A89E]">
-                    No execution trace recorded for this email.
-                  </p>
-                ) : (
+                </span>
+                {showSteps ? <ChevronDown className="w-4 h-4 text-[#6F7F77]" /> : <ChevronRight className="w-4 h-4 text-[#6F7F77]" />}
+              </button>
+              {showSteps && (
+                <div className="px-5 pb-5">
+                  {selectedEmail.result?.reason && (
+                    <p className="text-[12.5px] text-[#4C5C54] dark:text-[#B3C2BA] mb-3">{selectedEmail.result.reason}</p>
+                  )}
                   <ol key={selectedEmail.id} className="relative">
-                    {selectedEmail.trace.map((step, index) => (
+                    {(selectedEmail.trace ?? []).map((step, index) => (
                       <TraceStepItem
                         key={`${selectedEmail.id}-${index}-${step.step}`}
                         step={step}
@@ -904,111 +982,8 @@ export function InboxView({
                       />
                     ))}
                   </ol>
-                )}
-              </div>
-
-              {/* What was sent */}
-              <div className="rb-card p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-[#EEF2F0] dark:border-[#24342C]">
-                  <div>
-                    <h2 className="font-display font-bold text-[15px] text-[#1D2A24] dark:text-[#EAF1ED]">
-                      What was sent
-                    </h2>
-                    <span className="text-xs font-mono text-[#6F7F77] dark:text-[#8DA196] tabular-nums">
-                      {(selectedEmail.outbox ?? []).length}{' '}
-                      {(selectedEmail.outbox ?? []).length === 1 ? 'message' : 'messages'}
-                    </span>
-                  </div>
-
-                  {customerReplyMessage && (
-                    <div
-                      role="group"
-                      aria-label="Outbox display view"
-                      className="inline-flex p-0.5 rounded-lg bg-[#E9EFEC] dark:bg-[#0F1613] border border-[#DDE4E0] dark:border-[#24342C]"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setOutboxView('cards')}
-                        aria-pressed={outboxView === 'cards'}
-                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                          outboxView === 'cards'
-                            ? 'bg-white dark:bg-[#1E2B24] text-[#006A40] dark:text-[#6EE09F] shadow-xs'
-                            : 'text-[#4C5C54] dark:text-[#96A89E]'
-                        }`}
-                      >
-                        Agent outbox
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setOutboxView('outlook')}
-                        aria-pressed={outboxView === 'outlook'}
-                        className={`px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
-                          outboxView === 'outlook'
-                            ? 'bg-[#0072BC] text-white shadow-xs'
-                            : 'text-[#4C5C54] dark:text-[#96A89E]'
-                        }`}
-                      >
-                        Customer Outlook view
-                      </button>
-                    </div>
-                  )}
                 </div>
-
-                {!selectedEmail.outbox || selectedEmail.outbox.length === 0 ? (
-                  <div className="rounded-lg border border-dashed border-[#DDE4E0] dark:border-[#2B3D34] p-6 text-center text-sm text-[#6F7F77] dark:text-[#96A89E]">
-                    No outbound messages were generated for this email.
-                  </div>
-                ) : outboxView === 'outlook' && customerReplyMessage ? (
-                  <div className="rounded-[10px] border border-[#BDDCF2] dark:border-[#214563] overflow-hidden bg-white dark:bg-[#121A16]">
-                    <div className="px-3.5 py-2.5 bg-[#0072BC] text-white flex items-center justify-between gap-2">
-                      <span className="text-xs font-display font-bold tracking-wide">
-                        Outlook Thread Preview · Customer View
-                      </span>
-                      <span className="text-[11px] text-white/85">
-                        {customerReplyMessage.status === 'sent'
-                          ? 'Delivered in thread'
-                          : 'Preview (held for CSR)'}
-                      </span>
-                    </div>
-                    <div className="p-3.5 space-y-3">
-                      <div className="rounded-lg bg-[#F4F6F5] dark:bg-[#0F1613] border border-[#DDE4E0] dark:border-[#24342C] p-3">
-                        <div className="text-[11px] font-semibold text-[#6F7F77] dark:text-[#8DA196]">
-                          Customer sent · {extractSenderName(selectedSender)}
-                        </div>
-                        <div className="text-xs font-semibold text-[#1D2A24] dark:text-[#EAF1ED] mt-0.5">
-                          {selectedEmail.subject}
-                        </div>
-                        <div className="text-xs text-[#4C5C54] dark:text-[#B3C2BA] whitespace-pre-wrap mt-1.5 leading-relaxed">
-                          {selectedEmail.body}
-                        </div>
-                      </div>
-
-                      <div className="rounded-lg bg-[#F4FBF7] dark:bg-[#12251C] border border-[#BFE0D0] dark:border-[#245039] p-3">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-semibold text-[#006A40] dark:text-[#6EE09F]">
-                            Rain Bird GolfPM Reply
-                          </span>
-                          <ToneBadge
-                            label={getOutboxStatusDisplay(customerReplyMessage.status).label}
-                            tone={getOutboxStatusDisplay(customerReplyMessage.status).color}
-                          />
-                        </div>
-                        <div className="text-xs text-[#1D2A24] dark:text-[#EAF1ED] whitespace-pre-wrap mt-2 leading-relaxed">
-                          {typeof customerReplyMessage.meta?.proposed_reply === 'string'
-                            ? customerReplyMessage.meta.proposed_reply
-                            : customerReplyMessage.body}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="space-y-3.5">
-                    {selectedEmail.outbox.map((msg) => (
-                      <OutboxCard key={msg.id} message={msg} />
-                    ))}
-                  </div>
-                )}
-              </div>
+              )}
             </div>
           </>
         )}

@@ -106,7 +106,7 @@ export function Sidebar({
       >
         <nav className="flex-1 py-5">
           {renderDesktopGroup('Administration', managementItems)}
-          {renderDesktopGroup('Email Simulation', workspaceItems)}
+          {renderDesktopGroup('Email', workspaceItems)}
         </nav>
 
         <div className="px-4 py-4 border-t border-[#DDE4E0] dark:border-[#24342C] text-[11px] leading-relaxed text-[#6F7F77] dark:text-[#86998F]">

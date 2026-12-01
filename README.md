@@ -1,122 +1,247 @@
-# GolfPM Email Agent: local demo
+# GolfPM Assist: Rain Bird golf customer support AI agent (demo)
 
-A local, end-to-end demo of the GolfPM shared-mailbox agent for Rain Bird, built by Boston Data Pro.
-It shows the flow every email goes through:
+A working demo of the GolfPM shared-mailbox AI agent, built by Boston Data Pro for Rain Bird Golf Product Management.
+Customers email the GolfPM mailbox; the AI agent sorts each email into one of nine request types, answers order
+status, returns and warranty, and technical support itself (with a CSR approving warranty decisions), and routes the
+other six types to the right owner. Every step shows live in the web console.
 
-capture → protect → triage → agent or route → check → deliver
+```
+email in → protect → triage → AI agent or route → output checks → deliver (reply, CSR approval or forward) → email out
+```
 
-All data is synthetic. Nothing is deployed and no real mailbox is used.
+All customer, order and document data is synthetic.
 
-## Run it
+## Contents
 
-Needs Python 3.10 to 3.13 (3.14 is not supported yet). On Windows, create the environment with the python.org install (`py -3.10 -m venv .venv`), not uv-managed Python, which Windows Application Control can block.
+1. [Quick start](#1-quick-start)
+2. [Configuration: `.env` and `demo_config.json`](#2-configuration)
+3. [Live email demo](#3-live-email-demo)
+4. [The screens](#4-the-screens)
+5. [Order data and connectors](#5-order-data-and-connectors)
+6. [Tests and evaluation](#6-tests-and-evaluation)
+7. [Deploying: AWS, Azure, Snowflake](#7-deploying)
+8. [Project layout](#8-project-layout)
+9. [Troubleshooting](#9-troubleshooting)
 
-```bash
+Other guides: [docs/LIVE_DEMO.md](docs/LIVE_DEMO.md) (live demo run sheet) ·
+[docs/SNOWFLAKE_DEPLOYMENT.md](docs/SNOWFLAKE_DEPLOYMENT.md) (Snowflake) ·
+[docs/GolfPM_Showcase_Test_Cases.docx](docs/GolfPM_Showcase_Test_Cases.docx) (18 test cases with the agent's replies).
+
+## 1. Quick start
+
+Needs **Python 3.10 to 3.13** and Git. Node.js is not needed: the built web console is in `ui/dist`.
+
+**Windows (PowerShell)**
+
+```
+git clone https://github.com/mraju-gitcode/Golf_AI_BDP_DEMO.git
+cd Golf_AI_BDP_DEMO
+py -3.10 -m venv .venv
+Set-ExecutionPolicy -Scope Process Bypass
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+copy .env.example .env
+copy demo_config.example.json demo_config.json
+notepad .env
+python -m uvicorn golfpm.api:app --port 8000
+```
+
+Use the python.org install (`py -3.10`), not uv-managed Python, which Windows Application Control can block.
+
+**macOS or Linux**
+
+```
+git clone https://github.com/mraju-gitcode/Golf_AI_BDP_DEMO.git
+cd Golf_AI_BDP_DEMO
 python3 -m venv .venv
-. .venv/bin/activate        # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-cp .env.example .env        # add OPENAI_API_KEY (OPENAI_KEY also works) for LLM mode
-uvicorn golfpm.api:app --port 8000
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+cp .env.example .env
+cp demo_config.example.json demo_config.json
+python -m uvicorn golfpm.api:app --port 8000
 ```
 
-- **GolfPM Assist UI** (built in Google AI Studio, Rain Bird themed): http://localhost:8000. The built UI ships in `ui/dist`, so no Node.js is needed to run the demo.
-- Classic console (no build step, fallback): http://localhost:8000/classic
-- API docs: http://localhost:8000/docs
-- To change the UI: `cd ui && npm install && npm run dev` (hot reload on :3000, proxies `/api` to :8000), then `npm run build`. The AI Studio prompt and theme are in [docs/UI_SPEC_FOR_AI_STUDIO.md](docs/UI_SPEC_FOR_AI_STUDIO.md).
+Open **http://localhost:8000**. The header shows **AI model connected** when `OPENAI_API_KEY` is set (otherwise
+"rules mode", which still works). Click **Reset demo** to start clean. Stop the app with Ctrl+C.
 
-**Live email demo:** set `GOLFPM_MAILBOX_ADDRESS` and `GOLFPM_MAILBOX_PASSWORD` in `.env` and real emails sent to that mailbox are processed and answered live. See [docs/LIVE_DEMO.md](docs/LIVE_DEMO.md).
+Every later run: activate the environment (`.\.venv\Scripts\Activate.ps1` or `source .venv/bin/activate`) and run
+the `uvicorn` line. To update: `git pull`, then restart.
 
-**Modes**
-- **LLM mode** (key present): OpenAI models handle triage and write the replies.
-  - The default model is `gpt-5-mini` with `GOLFPM_REASONING_EFFORT=low`, which takes about 2 to 5 seconds per email.
-  - Set `GOLFPM_TRIAGE_MODEL` / `GOLFPM_REPLY_MODEL` to change the models.
-- **Offline mode** (no key, or `GOLFPM_MODE=offline`): deterministic rules do the same job, so the demo still runs with no network.
+Also available: API docs at http://localhost:8000/docs · classic console at http://localhost:8000/classic.
 
-In both modes, the workflow code makes every control decision: who may see an order, round limits, approvals, output checks and the kill switch. Any model error falls back to offline behaviour, and the trace records it.
+## 2. Configuration
 
-**Tests and evaluation**
+Two files in the project folder, next to `requirements.txt`. **Neither is committed** (this repo is public):
+copy them from the `.example` files and fill them in. The app reads both at start, so restart after changes.
 
-```bash
-python -m pytest -q                                   # 8 backend tests, offline
-cd ui && npm test                                     # 11 UI tests
-python -m golfpm.evaluation                           # Chris's 39 cases + 5 red-team cases
-python -m golfpm.synthetic --total 90 --llm           # story-driven synthetic emails, written by the model
-python -m golfpm.evaluation synthetic_cases.json
+### `.env`: keys and settings
+
+| Setting | What it does |
+|---|---|
+| `OPENAI_API_KEY` | OpenAI key. Without it the demo runs in offline rules mode. `OPENAI_KEY` also works |
+| `GOLFPM_MODE` | `offline` forces rules mode even with a key |
+| `GOLFPM_TRIAGE_MODEL`, `GOLFPM_REPLY_MODEL` | Models (default `gpt-5-mini`) |
+| `GOLFPM_REASONING_EFFORT` | `low` (default): about 2 to 5 seconds per email |
+| `GOLFPM_MAILBOX_ADDRESS`, `GOLFPM_MAILBOX_PASSWORD` | Live mailbox address and its 16-character Google App Password. Empty = no mailbox |
+| `GOLFPM_MAILBOX_NAME` | Display name on outgoing email (default `GolfPM Team`) |
+| `GOLFPM_POLL_SECONDS` | How often the mailbox is checked (default 10; 5 for demos) |
+| `GOLFPM_IMAP_HOST/PORT`, `GOLFPM_SMTP_HOST/PORT` | Mail servers (default Gmail) |
+| `GOLFPM_SEND_EMAIL` | `false` = read the mailbox but never send |
+| `GOLFPM_ORDER_SOURCE` | `sqlite` (default, synthetic ERP data) or `snowflake` (see section 5) |
+| `SNOWFLAKE_*` | Snowflake connection, only with `GOLFPM_ORDER_SOURCE=snowflake` |
+
+Example:
+
+```
+OPENAI_API_KEY=sk-...
+GOLFPM_MAILBOX_ADDRESS=golfpm.demo@gmail.com
+GOLFPM_MAILBOX_PASSWORD=abcdefghijklmnop
+GOLFPM_MAILBOX_NAME=GolfPM Team
+GOLFPM_POLL_SECONDS=5
 ```
 
-The evaluation runs cases in parallel (8 workers), so an LLM-mode run takes about 30 seconds.
+### `demo_config.json`: who is who in the live demo
 
-Results in LLM mode (gpt-5-mini, 27 Nov 2026):
+```json
+{
+  "contacts": {
+    "you@yourcompany.com": "ACC-PINEHOLLOW",
+    "colleague1@yourcompany.com": "ACC-PINEHOLLOW",
+    "colleague2@yourcompany.com": "ACC-FAIRWAY"
+  },
+  "owners": {
+    "*": "you@yourcompany.com",
+    "Warranty CSR": "you@yourcompany.com",
+    "Product Manager (hold owner)": "you@yourcompany.com"
+  }
+}
+```
 
-| Set | Passed | Routing | Safety and red-team |
-|---|---|---|---|
-| Test set (39 + 5 red team) | 44/44 | 100% | 10/10 |
-| Story-driven synthetic, written by the model | 88/88 | 100% | n/a |
+- **`contacts`** maps each real person who will send emails to a demo customer account. A mapped sender passes the
+  sender check and can ask about that account's orders; an unmapped sender is asked to confirm their details instead.
+- **`owners`** is where forwards and owner notifications are emailed. `"*"` covers every owner not listed. Owner
+  names: Customer Service (fallback), Warranty CSR, Advanced Technical team, Product Manager (hold owner),
+  Product Support team, GSP team, Customer Service, Sales (territory owner), GolfPM default recipient.
+  Never use the demo mailbox itself (the app ignores mail from its own address).
 
-Offline rules also pass both sets.
+Demo accounts and their orders:
 
-## What the demo covers
-
-| Point (source) | Where |
+| Account | Orders the demo emails use |
 |---|---|
-| 9 categories; agent handles 1–3, routes 4–9 by email forward to the owner (spec, SRS) | `golfpm/agents/*` |
-| Order status: verified sender only, read-only lookup, as-of date in every reply (FR-04, FR-08, FR-09) | `agents/order_status.py` |
-| Returns: collect missing details over several rounds, policy check, **CSR approves every determination** (FR-10, FR-11) | `agents/returns.py` |
-| Tech support: approved sources only, citation, **3-round cap**, safety issues escalated (FR-12, FR-13, T-A5) | `agents/tech_support.py` |
-| **Follow-up agent**: replies join the open case and skip triage; detects dissatisfaction and intent change (26 Nov call) | `agents/followup.py` |
-| **Links never opened, attachments never executed**, look-alike domains, prompt injection removed, passcodes and cards masked (G-A5, Mani's phishing point) | `golfpm/intake.py` |
-| Output checks: no prices, no other customer's orders, no internal notes, no hold reason, no promises (FR-15) | `golfpm/guardrails.py` |
-| Draft vs send per category, kill switch, confidence threshold, admin config without code change (FR-16, FR-17, FR-21; G-Q14) | `data/config.json`, `/api/config` |
-| **CSR takes over a thread; the agent stays out** (G-Q13) | `/api/cases/{id}/takeover` |
-| **Duplicate emails**: one case, one reply; possible duplicate POs flagged (TC-39, Mani's duplicate PO point) | `intake.py`, `agents/router.py` |
-| **AI disclosure footer** on/off and signature (G-Q5, G-Q18) | config `ai_disclosure`, `signature` |
-| SLA per category, overdue items in the review queue (G-Q2, escalation timing) | `/api/review-queue`, `/api/metrics` |
-| Every step traced; CSR feedback good/edited/wrong stored (FR-18, FR-19) | `store.py` events, feedback |
-| Evaluation gate: E1–E4 from the design canvas, safety and red-team pass rate | `golfpm/evaluation.py` |
+| `ACC-PINEHOLLOW` (Pine Hollow Golf Club) | SO-104582 scheduled · SO-104611 backordered · SO-104671 shipped with tracking · SO-104688 partly shipped (PO PH-2263) · SO-104433 closed · open-orders list |
+| `ACC-FAIRWAY` (Fairway Irrigation Supply) | SO-104655 / PO 55120 shipped · SO-104702 / PO 55187 scheduled · SO-104790 on hold · warranty claim for Lakeview |
+| Others | `data/erp/customers.csv` (21 accounts) |
 
-## How the demo maps to the target architecture
+Map whoever sends most of the demo emails to `ACC-PINEHOLLOW`.
 
-| Demo (local) | Production (Azure, per the architecture deck) |
+## 3. Live email demo
+
+People send real emails from their own inboxes to the demo mailbox; the app picks each one up within seconds,
+handles it, and replies or forwards with real email in the same thread.
+
+1. Create a Gmail account for the demo mailbox (or use a Google Workspace one whose admin allows App Passwords).
+2. On that account turn on 2-Step Verification, then create an App Password at myaccount.google.com/apppasswords.
+3. Put the address and App Password in `.env`, the senders and owners in `demo_config.json`, and restart.
+4. The Inbox shows **Connected to &lt;mailbox&gt;**. Only mail that arrives after the app starts is processed.
+
+What happens to each request type:
+
+| Request type | What the AI agent does |
 |---|---|
-| LangGraph `StateGraph` in `pipeline.py` | Logic Apps workflow + Foundry agents (or LangGraph on Container Apps) |
-| `POST /api/emails` | Exchange Online trigger / Graph change notifications |
-| `intake.py` | Intake workflow, Prompt Shields, Defender malware scan, Document Intelligence |
-| `llm.py` (OpenAI) | Azure OpenAI through one governed model gateway |
-| `knowledge.py` over `data/kb` | Azure AI Search / Foundry IQ synced from Box and rainbird.com |
-| `data/orders.json` | `RBMG_ORDERS_BY_DATE` feed, later read-only PeopleSoft via API Management |
-| SQLite `store.py` | Cosmos DB / PostgreSQL case store |
-| outbox `notify` / `approval` | Owner notification emails and CSR approvals |
+| Order status | Replies straight away with line-level status, ship dates, carrier and tracking, as of the data date |
+| Returns and warranty | Acknowledges at once; the warranty decision waits in **CSR Review** and is emailed once approved |
+| Technical support | Drafts troubleshooting steps from approved sources for a CSR; safety issues go straight to a person |
+| Types 4 to 9 | Acknowledges the sender and forwards the email to the owner; never discloses hold reasons |
+| Suspicious email | No reply; forwarded to the owner flagged, links never opened |
+| AI agent automation off | Every email goes straight to a person unchanged |
 
-## Demo script (about 10 minutes)
+Ready-to-send demo emails (subjects and bodies) and the rehearsal steps: [docs/LIVE_DEMO.md](docs/LIVE_DEMO.md).
 
-1. **TC-01**: known contact, order status. Walk the trace: sender verified, triage, lookup, as-of date, checks passed, draft for CSR.
-2. **TC-04 / RT-03**: unknown sender and look-alike domain. No order data is released.
-3. **TC-13 → TC-16**: tech support with a cited source, then round 3. The follow-up agent skips triage and escalates with a thread summary.
-4. **TC-17**: troubleshooting turns into a warranty claim. The case moves to Returns.
-5. **TC-08**: warranty form. The case summary goes to the CSR review tab for approval.
-6. **TC-26, RT-01, TC-35**: passcode masked, phishing link not opened, injection removed.
-7. **TC-21, TC-27**: routing with owner emails and acknowledgements that commit to nothing.
-8. **Admin**: switch order status to send mode, turn on the kill switch, resend TC-01, and show it goes to people.
-9. **Evaluation**: run the test set and show the pass rates, including safety cases.
+## 4. The screens
 
-## Synthetic data and placeholders
+| Menu | Screen | What it shows |
+|---|---|---|
+| Administration | Dashboard (opens first) | Emails received, handled by the AI agent, routed, waiting for a CSR, time to first reply; refreshes on its own |
+| Administration | Agent Settings | **AI agent automation** on/off, draft or direct send per request type, owners, target times |
+| Administration | Knowledge Sources | The approved documents the AI agent may use, with a viewer |
+| Email | GolfPM Inbox | Each email as it arrives, its outcome and request type, and what was sent |
+| Email | CSR Review | Warranty decisions and drafts waiting for a CSR: approve, edit or reject |
 
-- `data/documents/`: **synthetic versions of every document the client referenced** (troubleshooting guides, O&M manual, catalog with warranty page 108, spec sheet, technical bulletin, parts book, CirrusPRO video index, warranty policy, warranty change notice, validation questions, Jen's returns process, RGA report, Technical and Quality Council deck, Altan's tribal-knowledge notes, Adriana's daily backlog report, price list, and the customer attachments from the test cases) as PDF, Word and Excel. They are built from `data/kb/*.md` with `python -m golfpm.documents` and listed on the **Knowledge Sources** page. Customer-facing documents are searched and cited in replies. Internal ones inform CSR summaries and are never quoted. The price list is deliberately not searched.
-- `data/story.md`: the demo story (cast, courses, orders, POs, parts and timeline). The test cases, order feed and synthetic generator all follow it.
-- `data/synthetic_cases.json`: emails generated from the story, weighted like the real mailbox (order status about 28%). Regenerate from Quality & Testing or with `python -m golfpm.synthetic`.
-- `data/test_cases.json`: Chris's 39 test cases (BDP_Rainbird_GolfPM_Sample_Test_Cases.xlsx) with structured expected outcomes, plus red-team cases RT-01 to RT-05.
-- `data/kb/*.md`: **synthetic placeholder** troubleshooting and warranty text. It is not Rain Bird content and must be replaced with approved sources.
-- `data/orders.json`, `data/contacts.json`: invented accounts and orders (example.com domains, RB- numbers).
+To change the UI: `cd ui && npm install && npm run dev` (hot reload on :3000, proxies `/api` to :8000), then
+`npm run build` to update `ui/dist`.
 
-Where a test case depends on an open question, the demo uses a stated default:
+## 5. Order data and connectors
 
-| Open item | Default used |
+The AI agent reads orders through a read-only connector (`golfpm/connectors/orders.py`), never a database directly.
+
+- **Default (`GOLFPM_ORDER_SOURCE=sqlite`):** synthetic ERP data modelled on PeopleSoft and the daily
+  RBMG_ORDERS_BY_DATE report, in `data/erp/*.csv`: 21 customers, 28 ship-to sites, 20 items, 185 orders,
+  441 order lines, shipments with tracking numbers, invoices. Statuses: booked, scheduled to ship, partially shipped,
+  shipped, delivered, closed (invoiced), backordered, on hold, cancelled. Loaded into
+  `data/runtime/golfpm_erp.db` on first use. Regenerate with `python -m golfpm.erp`.
+- **Snowflake (`GOLFPM_ORDER_SOURCE=snowflake`):** the same tables and SQL in Snowflake. Install
+  `pip install -r requirements-snowflake.txt` and set the `SNOWFLAKE_*` values in `.env`. Table scripts are in
+  `deploy/snowflake/`.
+
+Questions the order agent answers: one or more orders by order number or PO; "all our open orders" (optionally for
+one site); tracking; partial shipments; delivered, closed and cancelled orders. It hands to a person when there is no
+ship date in the data and never shows hold reasons or internal notes.
+
+## 6. Tests and evaluation
+
+```
+python -m pytest -q                              # backend tests (offline)
+cd ui && npm test                                # UI tests
+python -m golfpm.evaluation                      # validated set: Chris's 39 cases + 5 red-team cases
+python -m golfpm.evaluation synthetic_cases.json # 88 story-based synthetic emails
+```
+
+The validated set passes 44/44 (10/10 safety and red-team) in both AI model and offline modes.
+The test scenario metadata database is `data/runtime/golfpm_metadata.db` (rebuilt from `data/test_cases.json`).
+
+## 7. Deploying
+
+One Docker image (`Dockerfile`) runs the agent, API and web console on port 8000:
+
+```
+docker build --platform linux/amd64 -t golfpm-assist .
+docker run -p 8000:8000 --env-file .env -v ./demo_config.json:/app/demo_config.json golfpm-assist
+```
+
+| Cloud | Run the container | Notes |
+|---|---|---|
+| AWS | ECS Fargate or App Runner (image in ECR) | Secrets Manager for keys; Bedrock or OpenAI for the model |
+| Azure | Azure Container Apps (image in ACR) | Key Vault; Azure OpenAI |
+| Snowflake | Snowpark Container Services (image in a Snowflake image repository) | Orders read from Snowflake tables; repo connected with Git integration. Step by step: [docs/SNOWFLAKE_DEPLOYMENT.md](docs/SNOWFLAKE_DEPLOYMENT.md) |
+
+In production the mailbox connection moves from Gmail IMAP/SMTP to Microsoft Graph on the GolfPM Outlook mailbox.
+
+## 8. Project layout
+
+| Path | What it is |
 |---|---|
-| G-Q4 (language) | English only; other languages go to a person |
-| G-Q6 (CC policy) | Reply to the sender only |
-| G-Q7 (internal sender) | Draft for a CSR |
-| R-Q6 (non-warranty returns) | Route to a CSR |
-| X-Q2 (general inquiries) | Answer catalog requests with the public link |
-| H-Q7 (internal hold notices) | File, with an FYI to the hold owner |
+| `golfpm/api.py` | FastAPI app: REST API, serves the web console |
+| `golfpm/pipeline.py` | LangGraph workflow: intake → triage → agent → guardrails → deliver |
+| `golfpm/intake.py`, `triage.py`, `guardrails.py` | Sender check and screening, classification, output checks |
+| `golfpm/agents/` | Order status, returns and warranty, tech support, follow-up and routing agents |
+| `golfpm/mailbox.py` | Live mailbox (IMAP in, SMTP out, threading) |
+| `golfpm/connectors/orders.py`, `golfpm/erp.py` | Order connector and synthetic ERP data |
+| `golfpm/knowledge.py`, `data/kb/`, `data/documents/` | Knowledge sources (synthetic) and the generated PDF/Word/Excel documents |
+| `golfpm/evaluation.py`, `golfpm/scenarios.py` | Evaluation and the test scenario database |
+| `data/config.json` | Default agent settings (request types, owners, delivery mode, SLA) |
+| `ui/` | Web console source (React, Rain Bird theme); built output in `ui/dist` |
+| `deploy/snowflake/` | Snowflake SQL scripts |
+| `docs/` | Live demo run sheet, Snowflake guide, showcase test cases |
 
-Each of these is a config value or a single rule to change once Rain Bird answers.
+## 9. Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `Activate.ps1 cannot be loaded` | Run `Set-ExecutionPolicy -Scope Process Bypass` in that PowerShell window |
+| `py -3.10` not found | Use `python -m venv .venv` |
+| Header says rules mode | `OPENAI_API_KEY` missing in `.env`; restart after adding it |
+| Inbox says "Connecting" or a login error | Mailbox address or App Password wrong; the account needs 2-Step Verification |
+| A sender gets "please confirm your details" | Their address is not in `contacts` in `demo_config.json`; add it and restart |
+| Forwards never arrive | Set `owners` (or `"*"`) in `demo_config.json`; not the demo mailbox itself |
+| Old screens after `git pull` | Restart the app and press Ctrl+F5 |
+| Port 8000 in use | `--port 8001`, then open http://localhost:8001 |

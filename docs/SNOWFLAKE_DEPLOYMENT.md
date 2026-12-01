@@ -23,7 +23,7 @@ Everything referenced below is in the repo:
 | `deploy/snowflake/06_spcs_service.sql` | Compute pool, image repository, the service and its public endpoint |
 | `deploy/snowflake/07_streamlit.sql` | Optional Streamlit in Snowflake app from the Git repo |
 | `golfpm/connectors/orders.py` | Order connector: SQLite locally, Snowflake with `GOLFPM_ORDER_SOURCE=snowflake` |
-| `golfpm/erp.py`, `data/erp/*.csv` | Synthetic ERP data (21 customers, 182 orders, 431 lines) and its generator |
+| `golfpm/erp.py`, `data/erp/*.csv` | Synthetic ERP data (21 customers, 185 orders, 441 lines) and its generator |
 
 ## 1. How it fits together on Snowflake
 
@@ -98,7 +98,7 @@ Run the scripts in order from a Snowsight worksheet (or `snow sql -f <file>`), r
 1. `01_setup.sql`: role `GOLFPM_APP_ROLE`, warehouse `GOLFPM_WH` (XSMALL, auto-suspend 60 s), database `GOLFPM`.
 2. `02_erp_tables.sql`: the ERP tables and the `RBMG_ORDERS_BY_DATE` view.
 3. `04_git_integration.sql`: connect GitHub, then `FETCH` and `LS` to see the files.
-4. `03_load_data.sql`: load `data/erp/*.csv` straight from the repo clone. Expect 182 orders.
+4. `03_load_data.sql`: load `data/erp/*.csv` straight from the repo clone. Expect 185 orders.
 5. `05_external_access.sql`: allow the model endpoint, the mailbox and PyPI; store the OpenAI key and mailbox
    login as Snowflake secrets.
 6. Build and push the image (from the repo folder):

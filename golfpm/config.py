@@ -20,13 +20,14 @@ def _load_env_file() -> None:
     env = ROOT / ".env"
     if not env.exists():
         return
-    for line in env.read_text().splitlines():
+    for line in env.read_text(encoding="utf-8-sig").splitlines():  # utf-8-sig: Windows Notepad may add a BOM
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
         key, value = line.split("=", 1)
-        if value.strip() and not os.environ.get(key.strip()):
-            os.environ[key.strip()] = value.strip()
+        value = value.strip().strip('"').strip("'")
+        if value and not os.environ.get(key.strip()):
+            os.environ[key.strip()] = value
 
 
 _load_env_file()
@@ -70,7 +71,7 @@ def _load_demo() -> dict:
     path = ROOT / "demo_config.json"
     if not path.exists():
         return {}
-    demo = json.loads(path.read_text())
+    demo = json.loads(path.read_text(encoding="utf-8-sig"))
     accounts = {a["id"]: a for a in CONTACTS["accounts"]}
     for addr, acc_id in demo.get("contacts", {}).items():
         if acc_id in accounts and addr.lower() not in accounts[acc_id]["contacts"]:

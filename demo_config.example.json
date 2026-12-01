@@ -1,13 +1,18 @@
 {
-  "_how_to": "Copy to demo_config.json (not committed). 'contacts' maps a real sender address to a demo customer account so 'sender verified' works. 'owners' maps owner names to real inboxes for forwards; '*' catches every owner not listed.",
+  "_how_to": "Copy this file to demo_config.json in the same folder and replace the addresses. demo_config.json is never committed (this repo is public). 'contacts' maps each real sender's address to a demo customer account, so the sender check passes and they can ask about that account's orders. 'owners' sets where forwards and owner notifications are emailed; '*' covers every owner not listed. Do not use the demo mailbox itself as an owner: the app ignores mail from its own address. Restart the app after any change.",
+  "_accounts": "ACC-PINEHOLLOW owns SO-104582, SO-104611, SO-104671, SO-104688, SO-104433 (most demo emails). ACC-FAIRWAY owns SO-104655, SO-104702, SO-104790 and POs 55120, 55187. Other accounts: ACC-CEDARRIDGE, ACC-LAKEVIEW, ACC-HARBORPOINT, ACC-MEADOWBROOK, ACC-RIVERBEND and more in data/erp/customers.csv.",
   "contacts": {
-    "chris@example.com": "ACC-PINEHOLLOW",
-    "rajeev@example.com": "ACC-FAIRWAY",
-    "mani@example.com": "ACC-LAKEVIEW"
+    "you@yourcompany.com": "ACC-PINEHOLLOW",
+    "colleague1@yourcompany.com": "ACC-PINEHOLLOW",
+    "colleague2@yourcompany.com": "ACC-FAIRWAY"
   },
   "owners": {
-    "*": "mani@example.com",
-    "Warranty CSR": "mani@example.com",
-    "Product Manager (hold owner)": "mani@example.com"
+    "*": "you@yourcompany.com",
+    "Customer Service (fallback)": "you@yourcompany.com",
+    "Warranty CSR": "you@yourcompany.com",
+    "Advanced Technical team": "you@yourcompany.com",
+    "Product Manager (hold owner)": "you@yourcompany.com",
+    "GSP team": "you@yourcompany.com",
+    "Sales (territory owner)": "you@yourcompany.com"
   }
 }

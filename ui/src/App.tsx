@@ -45,7 +45,6 @@ function sentMapFromEmails(emails: ProcessedEmail[]): Record<string, string> {
 
 export default function App() {
   const [activeSection, setActiveSection] = useState<NavSection>('dashboard');
-  const [showActivity, setShowActivity] = useState(false);
   const [darkMode, setDarkMode] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     return window.localStorage.getItem('golfpm_theme') === 'dark';
@@ -662,18 +661,7 @@ export default function App() {
         />
 
         <main className="flex-1 min-w-0 p-4 sm:p-6 max-w-[1600px] w-full">
-          {activeSection === 'inbox' && live?.enabled && (
-            <div className="flex justify-end -mt-1 mb-2">
-              <button
-                type="button"
-                onClick={() => setShowActivity((v) => !v)}
-                className="text-xs font-semibold text-[#6F7F77] hover:text-[#006A40] dark:text-[#96A89E] cursor-pointer"
-              >
-                {showActivity ? 'Hide agent activity' : 'Show agent activity'}
-              </button>
-            </div>
-          )}
-          {activeSection === 'inbox' && live?.enabled && showActivity && <LiveActivityLog live={live} activity={activity} />}
+          {activeSection === 'inbox' && live?.enabled && <LiveActivityLog live={live} activity={activity} />}
 
           {activeSection === 'inbox' && (
             <InboxView

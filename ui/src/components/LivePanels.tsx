@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Activity, Loader2, Mail, Radio } from 'lucide-react';
+import { Activity, ChevronDown, ChevronUp, Loader2, Mail, Radio } from 'lucide-react';
 import type { ActivityItem, LiveStatus } from '../types/golfpm';
 import { extractSenderName, getTraceStepLabel } from '../utils/formatters';
 
@@ -64,7 +64,10 @@ export function LiveMailboxHeader({ live }: { live: LiveStatus }) {
 export function LiveActivityLog({ live, activity }: { live: LiveStatus; activity: ActivityItem[] }) {
   const now = useNow();
   const [seen] = useState(() => new Set<number>(activity.map((a) => a.id)));
-  const rows = activity.slice(0, 14);
+  const [expanded, setExpanded] = useState(false);
+  const LATEST = 3;
+  const rows = activity.slice(0, expanded ? 60 : LATEST);
+  const older = Math.max(0, Math.min(activity.length, 60) - LATEST);
   return (
     <section className="rb-card mb-5 overflow-hidden" aria-label="Live activity">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 border-b border-[#E4EAE6] dark:border-[#22322A] bg-[#FAFBFB] dark:bg-[#131C18]">
@@ -82,7 +85,7 @@ export function LiveActivityLog({ live, activity }: { live: LiveStatus; activity
           <span>{live.sent} emails sent</span>
         </span>
       </div>
-      <ol className="max-h-56 overflow-auto divide-y divide-[#EEF2F0] dark:divide-[#1F2C26] font-mono text-[12px]">
+      <ol className={`${expanded ? 'max-h-80 overflow-auto' : ''} divide-y divide-[#EEF2F0] dark:divide-[#1F2C26] font-mono text-[12px]`}>
         {rows.length === 0 && (
           <li className="px-4 py-3 text-[#6F7F77] font-sans text-sm">
             Waiting for email. Send a message to the {live.label || live.address} and it will appear here within {live.poll_seconds}{' '}
@@ -119,6 +122,17 @@ export function LiveActivityLog({ live, activity }: { live: LiveStatus; activity
           );
         })}
       </ol>
+      {older > 0 && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="w-full flex items-center justify-center gap-1.5 px-4 py-2 border-t border-[#EEF2F0] dark:border-[#1F2C26] text-xs font-semibold text-[#006A40] dark:text-[#6EE09F] hover:bg-[#F6FBF8] dark:hover:bg-[#13221B] cursor-pointer"
+        >
+          {expanded ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+          {expanded ? 'Show latest only' : `Show earlier activity (${older})`}
+        </button>
+      )}
     </section>
   );
 }

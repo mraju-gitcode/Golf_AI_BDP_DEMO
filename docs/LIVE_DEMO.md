@@ -13,22 +13,22 @@ email arriving, what the AI agent did, and the Dashboard count going up.
 
 ## 1. Get the code (once)
 
-Clone the repo and switch to the `live-email-demo` branch:
+Everything is on `main`:
 
 ```
 git clone https://github.com/mraju-gitcode/Golf_AI_BDP_DEMO.git
 cd Golf_AI_BDP_DEMO
-git checkout live-email-demo
 ```
 
-Already have the repo? Fetch the branch first, otherwise git says "pathspec did not match":
+Already have the repo (for example on the old `live-email-demo` branch)? Switch to main and update:
 
 ```
 git fetch origin
-git checkout -b live-email-demo origin/live-email-demo
+git checkout main
+git pull origin main
 ```
 
-To pick up later changes: `git pull origin live-email-demo`.
+To pick up later changes: `git pull origin main`. Full setup steps are also in the [README](../README.md).
 
 ## 2. Install (once)
 
@@ -189,8 +189,7 @@ any time. In production the same steps run through Microsoft Graph on the GolfPM
 
 | Symptom | Fix |
 |---|---|
-| `git checkout live-email-demo` says "pathspec did not match" | Run `git fetch origin` first, then `git checkout -b live-email-demo origin/live-email-demo` |
-| Still see "Management" or "Test Scenarios" in the menu | Old version: `git pull origin live-email-demo`, restart the app, press Ctrl+F5 |
+| Still see "Management" or "Test Scenarios" in the menu | Old version: `git pull origin main`, restart the app, press Ctrl+F5 |
 | `Activate.ps1 cannot be loaded` | Run `Set-ExecutionPolicy -Scope Process Bypass` in that PowerShell window |
 | Live activity says "Connecting" or shows a login error | Check the mailbox address and App Password in `.env`, then restart |
 | Email never appears | It must arrive after the app started; check the demo mailbox Inbox, not Spam |

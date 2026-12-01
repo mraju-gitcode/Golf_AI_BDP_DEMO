@@ -1,6 +1,6 @@
 # GolfPM Assist on Snowflake: deployment guide
 
-For: Chris Schultz (architecture) · From: Mani Raju · Branch: `live-email-demo` · December 2026
+For: Chris Schultz (architecture) · From: Mani Raju · Branch: `main` · December 2026
 
 **Recommendation.** Run the existing app (agent, API and web console) as one container in **Snowpark Container
 Services (SPCS)**, read order data from Snowflake tables, and connect the GitHub repo to Snowflake so code and data
@@ -83,13 +83,13 @@ to real order data.
 ## 5. GitHub access
 
 1. **Chris to the repo:** Mani adds Chris as a collaborator: GitHub, repo `mraju-gitcode/Golf_AI_BDP_DEMO`,
-   Settings, Collaborators, Add people (Chris's GitHub username). Work on branch `live-email-demo`.
+   Settings, Collaborators, Add people (Chris's GitHub username). Work on `main` (or a feature branch merged into it).
 2. **Snowflake to the repo:** the repo is private, so Snowflake needs a credential:
    - **Fine-grained personal access token** (GitHub, Settings, Developer settings): only this repository,
      permission *Contents: Read-only*, short expiry. Goes into `GITHUB_PAT` in `04_git_integration.sql`.
    - or the **Snowflake GitHub App** (option 2 in that script), which avoids a token to rotate.
 3. Snowflake keeps a **read-only clone**. After each push, refresh it with `ALTER GIT REPOSITORY GOLFPM.APP.GOLFPM_REPO FETCH;`
-   Files are addressed as `@GOLFPM.APP.GOLFPM_REPO/branches/live-email-demo/<path>`.
+   Files are addressed as `@GOLFPM.APP.GOLFPM_REPO/branches/main/<path>`.
 
 ## 6. Step by step (Route 1)
 

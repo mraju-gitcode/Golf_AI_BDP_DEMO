@@ -26,6 +26,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from email.message import EmailMessage
 from email.utils import formataddr, getaddresses, make_msgid, parseaddr
+from pathlib import Path
 
 from . import store
 from .config import DEMO, get_config, update_config
@@ -72,6 +73,52 @@ def html_to_text(raw: str) -> str:
     raw = re.sub(r"(?is)<(script|style).*?</\1>", "", raw)
     raw = re.sub(r"(?i)<br\s*/?>|</p>|</div>", "\n", raw)
     return html.unescape(re.sub(r"<[^>]+>", "", raw))
+
+
+LOGO = Path(__file__).resolve().parent.parent / "ui" / "dist" / "assets" / "brand" / "rainbird-logo.png"
+
+
+def _html_body(text: str) -> tuple[str, str]:
+    """Plain reply text to simple, email-safe HTML. Returns (main html, footer html)."""
+    main, _, footer = text.partition("\n--\n")
+    blocks, out = re.split(r"\n\s*\n", main.strip()), []
+    for block in blocks:
+        lines = block.split("\n")
+        if all(re.match(r"^\s*[-•]\s+", l) for l in lines if l.strip()):
+            items = []
+            for l in lines:
+                nested = l.startswith("    ") or l.startswith("\t")
+                content = html.escape(re.sub(r"^\s*[-•]\s+", "", l))
+                style = "margin:2px 0 2px 18px;color:#4C5C54;" if nested else "margin:6px 0;"
+                items.append(f'<li style="{style}">{content}</li>')
+            out.append('<ul style="margin:0 0 14px 18px;padding:0;">' + "".join(items) + "</ul>")
+        else:
+            out.append('<p style="margin:0 0 14px 0;">' + "<br>".join(html.escape(l) for l in lines) + "</p>")
+    return "".join(out), html.escape(footer.strip())
+
+
+def add_html(msg: EmailMessage, text: str, kind: str) -> None:
+    """Rain Bird branded HTML version of a reply or forward, with the logo inline."""
+    body, footer = _html_body(text)
+    logo_cid = make_msgid(domain="golfpm.local")
+    has_logo = LOGO.exists()
+    logo = (f'<img src="cid:{logo_cid[1:-1]}" alt="Rain Bird" width="150" style="display:block;border:0;">' if has_logo
+            else '<span style="font:700 20px Arial,sans-serif;color:#018752;">Rain Bird</span>')
+    label = "GolfPM Customer Support" if kind == "reply" else "GolfPM internal forward"
+    page = f"""<!doctype html><html><body style="margin:0;padding:0;background:#F2F5F3;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#F2F5F3;padding:24px 0;">
+<tr><td align="center">
+<table role="presentation" width="600" cellspacing="0" cellpadding="0" style="width:600px;max-width:600px;background:#FFFFFF;border-radius:10px;overflow:hidden;border:1px solid #DDE4E0;">
+<tr><td style="padding:18px 28px;border-bottom:3px solid #018752;">
+<table role="presentation" width="100%"><tr><td>{logo}</td>
+<td align="right" style="font:600 12px Arial,sans-serif;color:#5B6B63;">{label}</td></tr></table></td></tr>
+<tr><td style="padding:26px 28px 10px 28px;font:15px/1.6 Arial,Helvetica,sans-serif;color:#1D2A24;">{body}</td></tr>
+<tr><td style="padding:14px 28px 22px 28px;border-top:1px solid #EEF2F0;font:12px/1.5 Arial,Helvetica,sans-serif;color:#6F7F77;">
+{footer + "<br><br>" if footer else ""}Rain Bird Corporation &middot; Golf Product Management</td></tr>
+</table></td></tr></table></body></html>"""
+    msg.add_alternative(page, subtype="html")
+    if has_logo:
+        msg.get_payload()[1].add_related(LOGO.read_bytes(), "image", "png", cid=logo_cid, filename="rainbird.png")
 
 
 def parse_message(raw_bytes: bytes) -> dict:
@@ -228,6 +275,8 @@ class Mailbox:
                 msg["In-Reply-To"] = inbound["message_id"]
                 msg["References"] = " ".join(refs[-10:])
             msg.set_content(item["body"])
+            if item["kind"] in ("reply", "forward"):
+                add_html(msg, item["body"], item["kind"])
             with self.smtp_factory() as smtp:
                 smtp.login(self.s.address, self.s.password)
                 smtp.send_message(msg)

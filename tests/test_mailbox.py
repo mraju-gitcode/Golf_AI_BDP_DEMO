@@ -118,7 +118,9 @@ def test_old_mail_ignored_new_mail_answered_in_thread(live):
     reply = gmail.sent[-1]
     assert reply["To"] == CHRIS and reply["In-Reply-To"] == orig_id
     assert reply["Subject"] == "RE: Ship date for SO-104582"
-    assert "SO-104582" in reply.get_content() and "Hello Chris" in reply.get_content()
+    text = reply.get_body(("plain",)).get_content()
+    assert "SO-104582" in text and "Hi Chris" in text
+    assert reply.get_body(("html",)) is not None
 
     # Chris answers in the same Gmail thread: same case, follow-up agent, forwarded to the owner
     gmail.deliver(CHRIS, "Re: Ship date for SO-104582", "That doesn't work for us, please call me today.\n\nOn Fri, GolfPM wrote:\n> old text",

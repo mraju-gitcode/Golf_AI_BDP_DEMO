@@ -115,7 +115,7 @@ def handle(email: dict, intake: dict, triage: dict, case: dict) -> dict:
     return decision("approval", "All required details captured; determination drafted for CSR approval",
                     customer_reply=reply("ack", wrap_reply(email, "Thank you. We have received your warranty claim and the information we need. "
                                                            "A member of our returns team will review it and reply to you.")),
-                    approval={"to": owner, "summary": better or summary, "proposed_reply": wrap_reply(email, proposed)},
+                    approval={"to": owner, "summary": better or summary, "proposed_reply": wrap_reply(email, proposed, opener="Thank you for your patience while we reviewed your warranty claim.")},
                     teams={"to": owner, "text": "Warranty determination awaiting approval"},
                     case_status="pending_approval", checks={"no_commitment": True},
                     sources=[{"title": s["title"], "section": s["heading"], "url": s["source_url"], "audience": s["audience"]}

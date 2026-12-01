@@ -43,6 +43,28 @@ def load_json(name: str):
 CONTACTS = load_json("contacts.json")
 
 
+def _merge_erp_contacts() -> None:
+    """Accounts that exist only in the ERP customer master (data/erp) become known senders too."""
+    import csv
+    erp_dir = DATA / "erp"
+    if not (erp_dir / "customers.csv").exists():
+        return
+    known = {a["id"] for a in CONTACTS["accounts"]}
+    with open(erp_dir / "customers.csv", newline="") as fh:
+        customers = list(csv.DictReader(fh))
+    with open(erp_dir / "customer_contacts.csv", newline="") as fh:
+        contacts = list(csv.DictReader(fh))
+    for c in customers:
+        if c["CUSTOMER_ID"] in known:
+            continue
+        emails = [x["EMAIL"].lower() for x in contacts if x["CUSTOMER_ID"] == c["CUSTOMER_ID"]]
+        CONTACTS["accounts"].append({"id": c["CUSTOMER_ID"], "name": c["CUSTOMER_NAME"], "type": c["CUSTOMER_TYPE"].lower(),
+                                     "domains": sorted({e.split("@")[1] for e in emails}), "contacts": emails})
+
+
+_merge_erp_contacts()
+
+
 def _load_demo() -> dict:
     """demo_config.json (repo root, not committed): real addresses for the live demo."""
     path = ROOT / "demo_config.json"
@@ -57,7 +79,18 @@ def _load_demo() -> dict:
 
 
 DEMO = _load_demo()
-ORDERS = load_json("orders.json")
+
+
+def _load_orders() -> dict:
+    """Order feed from the ERP connector (SQLite by default, Snowflake when configured)."""
+    try:
+        from .connectors.orders import legacy_feed
+        return legacy_feed()
+    except Exception:  # connector unavailable: fall back to the small static file
+        return load_json("orders.json")
+
+
+ORDERS = _load_orders()
 _DEFAULT_CONFIG = load_json("config.json")
 
 

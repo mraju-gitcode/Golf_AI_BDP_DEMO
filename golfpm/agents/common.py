@@ -11,6 +11,9 @@ PO_RE = re.compile(r"\bPO\s*(?:#|number|no\.?)?\s*(\d{4,6})\b", re.I)
 PHONE_RE = re.compile(r"\b\d{3}[-. ]\d{4}\b|\b\(?\d{3}\)?[-. ]\d{3}[-. ]\d{4}\b")
 
 
+SIGNOFFS = {"thanks", "thank", "regards", "cheers", "best", "sincerely", "hello", "hi", "team"}
+
+
 def first_name(email: dict) -> str:
     """Best-effort first name: display name, then the sign-off, then the address."""
     if email.get("from_name"):
@@ -20,7 +23,7 @@ def first_name(email: dict) -> str:
     lines = [l.strip() for l in email.get("body", "").strip().splitlines() if l.strip()]
     for line in reversed(lines[-4:]):
         m = re.match(r"^([A-Z][a-z]+)(\s+[A-Z][a-z]+)?$", line)
-        if m:
+        if m and m.group(1).lower() not in SIGNOFFS:
             return m.group(1)
     local = email["from"].split("@")[0]
     m = re.match(r"^([a-z]+)\.[a-z]+$", local)

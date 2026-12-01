@@ -1,0 +1,9 @@
+.venv
+.git
+**/__pycache__
+data/runtime
+ui/node_modules
+ui/src
+tests
+.env
+demo_config.json

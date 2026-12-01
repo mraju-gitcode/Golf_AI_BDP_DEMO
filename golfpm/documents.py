@@ -133,10 +133,18 @@ def build() -> list[dict]:
         })
 
     # Daily backlog and backorder report (Adriana), built from the synthetic order feed
-    rows = [[o["order_no"], o["customer_po"], o["sold_to"], o["ship_to"], o["status"], o["ship_date"] or "",
-             o["carrier"] or "", o["tracking"] or "", o["lines"], o["internal_note"]] for o in ORDERS["orders"]]
+    # One row per order line, like the RBMG_ORDERS_BY_DATE query (open orders and the last 30 days of shipments)
+    from .connectors.orders import source
+    rows = [list(r) for r in source()._query(
+        "SELECT ORDER_NO, ORDER_DATE, CUSTOMER_NAME, CUSTOMER_PO, SHIP_TO, ORDER_STATUS, LINE_NO, ITEM_ID, DESCRIPTION, "
+        "QTY_ORDERED, QTY_SHIPPED, QTY_BACKORDERED, LINE_STATUS, PROMISED_SHIP_DATE, SHIP_DATE, CARRIER, TRACKING_NO, "
+        "INTERNAL_NOTE FROM RBMG_ORDERS_BY_DATE WHERE ORDER_STATUS NOT IN ('Closed', 'Cancelled') "
+        "OR SHIP_DATE >= '2026-10-31' ORDER BY ORDER_DATE DESC, ORDER_NO, LINE_NO")]
+    rows = [[int(v) if i in (6, 9, 10, 11) and str(v).isdigit() else v for i, v in enumerate(r)] for r in rows]
     _xlsx(OUT / "exports" / "daily_backlog_report.xlsx", "Backlog and backorders",
-          ["Order", "Customer PO", "Sold to", "Ship to", "Status", "Ship date", "Carrier", "Tracking", "Lines", "Internal note"],
+          ["Order", "Order date", "Customer", "Customer PO", "Ship to", "Order status", "Line", "Item", "Description",
+           "Qty ordered", "Qty shipped", "Qty backordered", "Line status", "Promised ship date", "Ship date", "Carrier",
+           "Tracking", "Internal note"],
           rows, f"RBMG_ORDERS_BY_DATE daily export, as of {ORDERS['as_of']}. Prepared by Adriana Romero (synthetic).")
     manifest.append({"id": "EXP-BACKLOG", "title": "Daily Backlog and Backorder Report (Adriana)", "file": "exports/daily_backlog_report.xlsx",
                      "format": "xlsx", "doc_type": "Data export", "owner": "Adriana Romero (Operations)",

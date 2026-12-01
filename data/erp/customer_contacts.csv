@@ -1,0 +1,32 @@
+CONTACT_ID,CUSTOMER_ID,CONTACT_NAME,ROLE,EMAIL,PHONE
+CT-0001,ACC-PINEHOLLOW,Mike Alvarez,Golf Course Superintendent,mike.alvarez@pinehollowgc.example.com,+1 270 555 0113
+CT-0002,ACC-PINEHOLLOW,Jeff Hale,General Manager,jeff.hale@pinehollowgc.example.com,+1 696 555 0106
+CT-0003,ACC-CEDARRIDGE,Jen Walsh,Assistant Superintendent,jen.walsh@cedarridgecc.example.com,+1 673 555 0180
+CT-0004,ACC-CEDARRIDGE,Luis Romero,Irrigation Technician,luis.romero@cedarridgecc.example.com,+1 814 555 0101
+CT-0005,ACC-CEDARRIDGE,Irrigation desk,Shared mailbox,irrigation@cedarridgecc.example.com,+1 640 555 0102
+CT-0006,ACC-FAIRWAY,Dana Price,Account Manager,dana.price@fairwayirrigation.example.com,+1 678 555 0193
+CT-0007,ACC-FAIRWAY,Orders desk,Shared mailbox,orders@fairwayirrigation.example.com,+1 428 555 0190
+CT-0008,ACC-FAIRWAY,Parts desk,Shared mailbox,parts@fairwayirrigation.example.com,+1 524 555 0174
+CT-0009,ACC-FAIRWAY,Purchasing,Shared mailbox,purchasing@fairwayirrigation.example.com,+1 725 555 0131
+CT-0010,ACC-LAKEVIEW,Sam Ortiz,Golf Course Superintendent,sam.ortiz@lakeviewgolf.example.com,+1 211 555 0171
+CT-0011,ACC-LAKEVIEW,Operations,Shared mailbox,ops@lakeviewgolf.example.com,+1 586 555 0118
+CT-0012,ACC-HARBORPOINT,Pat Greene,General Manager,gm@harborpointclub.example.com,+1 254 555 0102
+CT-0013,ACC-HARBORPOINT,Chris Dunn,Irrigation Technician,irrigation@harborpointclub.example.com,+1 974 555 0122
+CT-0014,ACC-MEADOWBROOK,Pro shop,Shared mailbox,pro.shop@meadowbrookgc.example.com,+1 773 555 0139
+CT-0015,ACC-MEADOWBROOK,Club office,Shared mailbox,office@meadowbrookgc.example.com,+1 560 555 0125
+CT-0016,ACC-CAMPODELSOL,Mantenimiento,Maintenance,mantenimiento@campodelsol.example.com,+1 205 555 0173
+CT-0017,ACC-RIVERBEND,Superintendent,Golf Course Superintendent,super@riverbendgc.example.com,+1 267 555 0121
+CT-0018,ACC-COPPERCANYON,Ray Whitfield,Golf Course Superintendent,rwhitfield@coppercanyongc.example.com,+1 583 555 0137
+CT-0019,ACC-HERONBAY,Andre Michaud,Director of Agronomy,amichaud@heronbaycc.example.com,+1 228 555 0146
+CT-0020,ACC-SILVERLAKE,Kim Novak,Golf Course Superintendent,knovak@silverlakegolf.example.com,+1 202 555 0105
+CT-0021,ACC-OAKMONTRIDGE,Darnell Hayes,Golf Course Superintendent,dhayes@oakmontridge.example.com,+1 490 555 0180
+CT-0022,ACC-BLUESTONE,Sofia Marin,Golf Course Superintendent,smarin@bluestonelinks.example.com,+1 635 555 0195
+CT-0023,ACC-WILLOWCREEK,Ben Carter,Golf Course Superintendent,bcarter@willowcreekgc.example.com,+1 866 555 0121
+CT-0024,ACC-STONEGATE,Paula Grant,Golf Course Superintendent,pgrant@stonegatenational.example.com,+1 470 555 0121
+CT-0025,ACC-PRAIRIEWIND,Jake Lindstrom,Golf Course Superintendent,jlindstrom@prairiewindgc.example.com,+1 982 555 0118
+CT-0026,ACC-MAPLEHURST,Claire Dubois,Golf Course Superintendent,cdubois@maplehurstcc.example.com,+1 357 555 0177
+CT-0027,ACC-SUNRIDGE,Victor Alvarado,Director of Golf Maintenance,valvarado@sunridgeresort.example.com,+1 545 555 0135
+CT-0028,ACC-GREENLINE,Projects desk,Shared mailbox,projects@greenlinegolfbuild.example.com,+1 891 555 0185
+CT-0029,ACC-TURFSOURCE,Rita Gomez,Account Manager,rgomez@turfsource.example.com,+1 584 555 0100
+CT-0030,ACC-TURFSOURCE,Orders desk,Shared mailbox,orders@turfsource.example.com,+1 963 555 0198
+CT-0031,ACC-NORTHERNGREENS,Erik Larsen,Account Manager,elarsen@northerngreens.example.com,+1 459 555 0176

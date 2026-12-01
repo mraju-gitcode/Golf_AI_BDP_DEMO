@@ -1,0 +1,29 @@
+SITE_ID,CUSTOMER_ID,SITE_NAME,ADDRESS,CITY,STATE,COUNTRY
+ST-PINEHOLLOW-01,ACC-PINEHOLLOW,Pine Hollow Golf Club,1200 Pine Hollow Rd,Asheville,NC,US
+ST-CEDARRIDGE-01,ACC-CEDARRIDGE,Cedar Ridge Country Club,45 Cedar Ridge Pkwy,Lexington,KY,US
+ST-FAIRWAY-01,ACC-FAIRWAY,Lakeview Golf Club,"880 Lakeview Dr, Greenville, SC",Charlotte,NC,US
+ST-FAIRWAY-02,ACC-FAIRWAY,Fairway Irrigation Supply (stock),2210 Distribution Way,Charlotte,NC,US
+ST-FAIRWAY-03,ACC-FAIRWAY,Willow Creek Golf Club,"300 Willow Creek Ln, Rock Hill, SC",Charlotte,NC,US
+ST-LAKEVIEW-01,ACC-LAKEVIEW,Lakeview Golf Club,880 Lakeview Dr,Greenville,SC,US
+ST-HARBORPOINT-01,ACC-HARBORPOINT,Harbor Point Club,9 Harbor Point Rd,Annapolis,MD,US
+ST-MEADOWBROOK-01,ACC-MEADOWBROOK,Meadowbrook Golf Club,77 Meadowbrook Ave,Dayton,OH,US
+ST-CAMPODELSOL-01,ACC-CAMPODELSOL,Campo del Sol,Carretera Nacional km 266,Monterrey,NL,MX
+ST-RIVERBEND-01,ACC-RIVERBEND,Riverbend Golf Club,123 River Road,Chattanooga,TN,US
+ST-COPPERCANYON-01,ACC-COPPERCANYON,Copper Canyon Golf Club,7400 E Canyon Trail,Scottsdale,AZ,US
+ST-HERONBAY-01,ACC-HERONBAY,Heron Bay Country Club,1500 Heron Bay Blvd,Naples,FL,US
+ST-SILVERLAKE-01,ACC-SILVERLAKE,Silver Lake Golf Course,210 Silver Lake Rd,Boise,ID,US
+ST-OAKMONTRIDGE-01,ACC-OAKMONTRIDGE,Oak Mont Ridge Golf Club,4100 Ridge Crest Dr,Austin,TX,US
+ST-BLUESTONE-01,ACC-BLUESTONE,Bluestone Links,1 Bluestone Point,Monterey,CA,US
+ST-WILLOWCREEK-01,ACC-WILLOWCREEK,Willow Creek Golf Club,300 Willow Creek Ln,Rock Hill,SC,US
+ST-STONEGATE-01,ACC-STONEGATE,Stonegate National,18 Stonegate Dr,Chesterfield,MO,US
+ST-PRAIRIEWIND-01,ACC-PRAIRIEWIND,Prairie Wind Golf Club,9800 Prairie Wind Rd,Omaha,NE,US
+ST-MAPLEHURST-01,ACC-MAPLEHURST,Maplehurst Country Club,2200 Maplehurst Line,Burlington,ON,CA
+ST-SUNRIDGE-01,ACC-SUNRIDGE,"Sun Ridge Resort, North Course",45 Resort Way,Palm Desert,CA,US
+ST-SUNRIDGE-02,ACC-SUNRIDGE,"Sun Ridge Resort, South Course",47 Resort Way,Palm Desert,CA,US
+ST-GREENLINE-01,ACC-GREENLINE,Willow Creek GC renovation site,"300 Willow Creek Ln, Rock Hill, SC",Atlanta,GA,US
+ST-TURFSOURCE-01,ACC-TURFSOURCE,TurfSource Dallas warehouse,5100 Industrial Blvd,Dallas,TX,US
+ST-TURFSOURCE-02,ACC-TURFSOURCE,Oak Mont Ridge Golf Club,"4100 Ridge Crest Dr, Austin, TX",Dallas,TX,US
+ST-TURFSOURCE-03,ACC-TURFSOURCE,Copper Canyon Golf Club,"7400 E Canyon Trail, Scottsdale, AZ",Dallas,TX,US
+ST-NORTHERNGREENS-01,ACC-NORTHERNGREENS,Northern Greens warehouse,800 Supply Ct,Minneapolis,MN,US
+ST-NORTHERNGREENS-02,ACC-NORTHERNGREENS,Prairie Wind Golf Club,"9800 Prairie Wind Rd, Omaha, NE",Minneapolis,MN,US
+ST-NORTHERNGREENS-03,ACC-NORTHERNGREENS,Stonegate National,"18 Stonegate Dr, Chesterfield, MO",Minneapolis,MN,US

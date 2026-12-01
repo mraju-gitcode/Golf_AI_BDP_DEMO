@@ -15,7 +15,7 @@ from . import llm
 RULES: dict[int, list[tuple[str, float]]] = {
     1: [(r"\b(expected to )?ship(s|ped|ping)?\b", 1.5), (r"\beta\b|\betas\b", 2.5), (r"\bship date\b", 2),
         (r"\bwhen (will|is) .{0,40}(ship|arrive|deliver)", 2.5), (r"\b(update|status) (on|of|for)\b", 2),
-        (r"\bstatus\b", 1), (r"\barrive\b|\bdelivery\b", 1), (r"\btracking\b", 2), (r"\bbackorder", 2),
+        (r"\bstatus\b", 1), (r"\barrive\b|\bdelivery\b", 1), (r"\btracking\b", 2), (r"\bbackorder", 2), (r"\b(open|outstanding|pending) orders?\b|\bon order\b|\bstatus of (all )?(our|my) orders\b", 3),
         (r"\bin stock\b|\bquick ship\b|\bstock check\b|\bavailab", 3), (r"\border\b", 0.5),
         (r"\bSO-\d+", 1)],
     2: [(r"\bwarranty\b", 3), (r"\breturn(s|ed)?\b", 2), (r"\brg[ra]\b|\brma\b", 3), (r"\bcredit\b", 2),

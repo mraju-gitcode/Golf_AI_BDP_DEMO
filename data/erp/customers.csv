@@ -1,0 +1,22 @@
+CUSTOMER_ID,CUSTOMER_NAME,CUSTOMER_TYPE,CITY,STATE,COUNTRY,REGION,TERRITORY_REP,ACCOUNT_STATUS
+ACC-PINEHOLLOW,Pine Hollow Golf Club,Course,Asheville,NC,US,Southeast,Brian Keller,Active
+ACC-CEDARRIDGE,Cedar Ridge Country Club,Course,Lexington,KY,US,Southeast,Brian Keller,Active
+ACC-FAIRWAY,Fairway Irrigation Supply,Distributor,Charlotte,NC,US,Southeast,Brian Keller,Active
+ACC-LAKEVIEW,Lakeview Golf Club,Course,Greenville,SC,US,Southeast,Brian Keller,Active
+ACC-HARBORPOINT,Harbor Point Club,Course,Annapolis,MD,US,Mid-Atlantic,Karen Doyle,Active
+ACC-MEADOWBROOK,Meadowbrook Golf Club,Course,Dayton,OH,US,Midwest,Tom Becker,Active
+ACC-CAMPODELSOL,Campo del Sol,Course,Monterrey,NL,MX,International,Elena Ruiz,Active
+ACC-RIVERBEND,Riverbend Golf Club,Course,Chattanooga,TN,US,Southeast,Brian Keller,Active
+ACC-COPPERCANYON,Copper Canyon Golf Club,Course,Scottsdale,AZ,US,Southwest,Marco Diaz,Active
+ACC-HERONBAY,Heron Bay Country Club,Course,Naples,FL,US,Southeast,Lisa Tran,Active
+ACC-SILVERLAKE,Silver Lake Golf Course,Course,Boise,ID,US,Northwest,Greg Olsen,Active
+ACC-OAKMONTRIDGE,Oak Mont Ridge Golf Club,Course,Austin,TX,US,South Central,Marco Diaz,Active
+ACC-BLUESTONE,Bluestone Links,Course,Monterey,CA,US,West,Greg Olsen,Active
+ACC-WILLOWCREEK,Willow Creek Golf Club,Course,Rock Hill,SC,US,Southeast,Brian Keller,Active
+ACC-STONEGATE,Stonegate National,Course,Chesterfield,MO,US,Midwest,Tom Becker,Active
+ACC-PRAIRIEWIND,Prairie Wind Golf Club,Course,Omaha,NE,US,Midwest,Tom Becker,Active
+ACC-MAPLEHURST,Maplehurst Country Club,Course,Burlington,ON,CA,International,Elena Ruiz,Active
+ACC-SUNRIDGE,Sun Ridge Resort Golf,Course,Palm Desert,CA,US,West,Greg Olsen,Active
+ACC-GREENLINE,Greenline Golf Construction,Contractor,Atlanta,GA,US,Southeast,Lisa Tran,Active
+ACC-TURFSOURCE,TurfSource Distributors,Distributor,Dallas,TX,US,South Central,Marco Diaz,Active
+ACC-NORTHERNGREENS,Northern Greens Supply,Distributor,Minneapolis,MN,US,Midwest,Tom Becker,Active

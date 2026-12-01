@@ -1,9 +1,13 @@
-"""Orchestration graph (LangGraph StateGraph).
+"""Agentic orchestration graph (LangGraph StateGraph).
 
-intake -> (ignore | human-owned | follow-up | triage) -> category agent -> output guardrails -> deliver
+    intake ─┬─> [supervisor agent ║ security reviewer agent]  (parallel branches)
+            │        └──────────────┬─────────────┘
+            │                     plan ──> specialist agent (tool-calling) ──> policy gate ──> guardrails ──> deliver
+            ├─> follow-up agent ──────────────┘                                    (rules ║ LLM judge, parallel)
+            └─> deliver (duplicate, auto-reply, CSR-owned thread, reply on a routed case)
 
-Design rule from the architecture deck: the workflow owns the process
-(what may be sent, round limits, approvals, kill switch); models own the language.
+Specialist agents (golfpm/agentic.py) plan and act with tools; the policy gate and output checks keep
+every control decision deterministic: who may see what, round limits, approvals, the automation switch.
 """
 from __future__ import annotations
 
@@ -14,14 +18,17 @@ from typing import Any, TypedDict
 
 from langgraph.graph import END, StateGraph
 
-from . import guardrails, store
-from .agents import followup, order_status, returns, router, tech_support
+from concurrent.futures import ThreadPoolExecutor
+
+from . import agentic, guardrails, llm, store
+from .agents import followup
 from .agents.common import PO_RE, decision, summarize
-from .config import get_config
+from .config import get_config, llm_enabled
 from .intake import content_hash, normalize_subject, run_intake
 from .triage import run_triage
 
 PIPELINE_LOCK = threading.RLock()
+JUDGES = ThreadPoolExecutor(max_workers=4, thread_name_prefix="golfpm-judge")
 AGENT_CATEGORIES = (1, 2, 3)
 
 
@@ -30,6 +37,7 @@ class State(TypedDict, total=False):
     intake: dict
     case: dict
     triage: dict
+    security: dict
     followup: dict
     decision: dict
     guard: list
@@ -104,7 +112,7 @@ def node_intake(state: State) -> State:
                                      forward={"to": owner, "summary": summarize(email, intake["model_text"])})
         state["next"] = "deliver"
     else:
-        state["next"] = "triage"
+        state["next"] = "classify"
     return state
 
 
@@ -127,11 +135,30 @@ def node_followup(state: State) -> State:
     return state
 
 
-def node_triage(state: State) -> State:
+def node_supervisor(state: State) -> dict:
+    """Supervisor agent: reads the email and picks the request type (structured output). Runs in parallel with security."""
     intake = state["intake"]
     res = run_triage(intake["model_text"], state["email"]["subject"])
-    state["triage"] = res
-    _log(state, "triage", f"Category {res['category']} ({get_config()['categories'][str(res['category'])]['short']}), confidence {res['confidence']}", res)
+    _log(state, "triage", f"Supervisor agent: category {res['category']} ({get_config()['categories'][str(res['category'])]['short']}), confidence {res['confidence']}", res)
+    return {"triage": res}
+
+
+def node_security(state: State) -> dict:
+    """Security reviewer agent: second opinion on phishing and injected instructions. Runs in parallel with the supervisor."""
+    res = agentic.security_review(state["email"], state["intake"])
+    if res["method"] == "llm":
+        _log(state, "intake", "Security reviewer agent: " + (f"flagged {', '.join(res['flags'])}" if res["flags"] else f"risk {res.get('risk')}"),
+             res)
+    return {"security": res}
+
+
+def node_plan(state: State) -> State:
+    """Join the two parallel branches, then decide where the email goes."""
+    intake, res = state["intake"], state["triage"]
+    new_flags = [f for f in (state.get("security") or {}).get("flags", []) if f not in intake["flags"]]
+    if new_flags:
+        intake["flags"] += new_flags
+        intake["suspicious"] = True
     cfg = get_config()
     cat = res["category"]
     if res["confidence"] < cfg["confidence_threshold"]:
@@ -153,24 +180,14 @@ def node_triage(state: State) -> State:
 
 def _run_agent(state: State) -> dict:
     email, intake, case, tri = state["email"], state["intake"], state["case"], state["triage"]
-    cat = tri["category"]
-    if cat == 1:
-        return order_status.handle(email, intake, tri, case)
-    if cat == 2:
-        return returns.handle(email, intake, tri, case)
-    if cat == 3:
-        if tri.get("force_escalate"):
-            case["rounds"] = max(case["rounds"], get_config()["tech_support_max_rounds"])
-        return tech_support.handle(email, intake, tri, case)
-    return router.handle(email, intake, tri, case)
+    return agentic.run_agent(email, intake, tri, case, lambda step, title, detail=None: _log(state, step, title, detail))
 
 
 def node_agent(state: State) -> State:
     d = _run_agent(state)
     state["decision"] = d
     cat = state["triage"]["category"]
-    names = {1: "Order status agent", 2: "Returns agent", 3: "Tech support agent"}
-    _log(state, "agent", f"{names.get(cat, 'Route tool')}: {d['action']}", {"reason": d["reason"], "sources": d["sources"]})
+    _log(state, "agent", f"{agentic.agent_name(cat)}: {d['action']}", {"reason": d["reason"], "sources": d["sources"]})
     state["next"] = "guard"
     return state
 
@@ -187,9 +204,27 @@ def node_agent_draft(state: State) -> State:
     return state
 
 
+def _judge(msg: str, d: dict) -> dict | None:
+    try:
+        res = llm.judge(msg, "\n".join(d["agent"]["evidence"]))
+        return res.model_dump() if res else None
+    except Exception:
+        return None
+
+
 def node_guard(state: State) -> State:
+    """Output guardrails: deterministic checks and the LLM judge run in parallel."""
     d = state["decision"]
     msg = (d.get("customer_reply") or {}).get("body")
+    if msg and d.get("agent") and llm_enabled():
+        # LLM judge runs alongside, off the critical path: it reviews groundedness and tone for the audit log
+        # and the CSR, while the deterministic checks below decide whether the reply may leave.
+        def review(state=dict(state), msg=msg, d=d):
+            judged = _judge(msg, d)
+            if judged:
+                ok = judged["grounded"] and judged["tone_ok"]
+                _log(state, "guardrails", "LLM judge: " + ("grounded in tool evidence, tone ok" if ok else f"flagged: {judged['issues']}"), judged)
+        JUDGES.submit(review)
     results = guardrails.check(msg, d) if msg else []
     if d.get("approval"):
         results += [dict(r, check="Proposed reply: " + r["check"]) for r in guardrails.check(d["approval"]["proposed_reply"], {"checks": {}})]
@@ -296,23 +331,27 @@ def node_deliver(state: State) -> State:
     return state
 
 
-def _route(state: State) -> str:
-    return state["next"]
+def _route(state: State):
+    nxt = state["next"]
+    return ["supervisor", "security"] if nxt == "classify" else nxt
 
 
 def build_graph():
     g = StateGraph(State)
     g.add_node("intake", node_intake)
     g.add_node("followup", node_followup)
-    g.add_node("triage", node_triage)
+    g.add_node("supervisor", node_supervisor)
+    g.add_node("security", node_security)
+    g.add_node("plan", node_plan)
     g.add_node("agent", node_agent)
     g.add_node("agent_draft", node_agent_draft)
     g.add_node("guard", node_guard)
     g.add_node("deliver", node_deliver)
     g.set_entry_point("intake")
-    g.add_conditional_edges("intake", _route, {"deliver": "deliver", "followup": "followup", "triage": "triage"})
+    g.add_conditional_edges("intake", _route, ["deliver", "followup", "supervisor", "security"])
+    g.add_edge(["supervisor", "security"], "plan")  # join the parallel branches
     g.add_conditional_edges("followup", _route, {"guard": "guard", "agent": "agent"})
-    g.add_conditional_edges("triage", _route, {"deliver": "deliver", "agent": "agent", "agent_draft": "agent_draft"})
+    g.add_conditional_edges("plan", _route, {"deliver": "deliver", "agent": "agent", "agent_draft": "agent_draft"})
     g.add_edge("agent", "guard")
     g.add_edge("agent_draft", "deliver")
     g.add_edge("guard", "deliver")

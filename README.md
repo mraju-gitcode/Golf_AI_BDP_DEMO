@@ -6,8 +6,10 @@ status, returns and warranty, and technical support itself (with a CSR approving
 other six types to the right owner. Every step shows live in the web console.
 
 ```
-email in → protect → triage → AI agent or route → output checks → deliver (reply, CSR approval or forward) → email out
+email in → intake → [supervisor agent ║ security reviewer agent] → specialist tool-calling agent → policy gate → guardrails → deliver → email out
 ```
+
+How the agents work, with a diagram: [docs/AGENTIC_FLOW.md](docs/AGENTIC_FLOW.md).
 
 All customer, order and document data is synthetic.
 
@@ -207,9 +209,10 @@ docker run -p 8000:8000 --env-file .env -v ./demo_config.json:/app/demo_config.j
 | Path | What it is |
 |---|---|
 | `golfpm/api.py` | FastAPI app: REST API, serves the web console |
-| `golfpm/pipeline.py` | LangGraph workflow: intake → triage → agent → guardrails → deliver |
+| `golfpm/pipeline.py` | LangGraph graph: intake, parallel supervisor and security agents, specialist agent, policy gate, guardrails, deliver ([agentic flow](docs/AGENTIC_FLOW.md)) |
+| `golfpm/agentic.py` | Specialist tool-calling agents (LangGraph ReAct), their tools, the policy gate |
 | `golfpm/intake.py`, `triage.py`, `guardrails.py` | Sender check and screening, classification, output checks |
-| `golfpm/agents/` | Order status, returns and warranty, tech support, follow-up and routing agents |
+| `golfpm/agents/` | Business rules per request type (used by the policy gate and in offline mode) |
 | `golfpm/mailbox.py` | Live mailbox (IMAP in, SMTP out, threading) |
 | `golfpm/connectors/orders.py`, `golfpm/erp.py` | Order connector and synthetic ERP data |
 | `golfpm/knowledge.py`, `data/kb/`, `data/documents/` | Knowledge sources (synthetic) and the generated PDF/Word/Excel documents |

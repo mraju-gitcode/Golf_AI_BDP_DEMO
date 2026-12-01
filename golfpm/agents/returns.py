@@ -107,7 +107,8 @@ def handle(email: dict, intake: dict, triage: dict, case: dict) -> dict:
     try:
         better = llm.write("Write a short warranty case summary for a CSR: facts, the policy section that applies, "
                            "and a recommended determination. Do not decide; recommend. The facts listed were extracted "
-                           "and checked by the workflow: state them exactly as given, never as missing or unverified.", summary)
+                           "and checked by the workflow: state them exactly as given, never as missing or unverified.", summary,
+                           essential=True)
     except Exception:
         better = None
     proposed = ("Your warranty claim has been reviewed and approved for replacement. Our returns team will send the "

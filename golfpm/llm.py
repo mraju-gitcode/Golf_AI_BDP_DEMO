@@ -95,6 +95,55 @@ def write(instructions: str, facts: str, essential: bool = False) -> str | None:
     return text.strip() or None
 
 
+class _Handoff(BaseModel):
+    confidence: float = Field(..., ge=0, le=1, description="Probability that this is the right agent for the main request")
+    reason: str = Field(..., description="One short sentence")
+    secondary_request_type: int | None = Field(None, description="Request type (1-9) of a second request in the same email, if any")
+
+
+class transfer_to_order_status_agent(_Handoff):
+    """Hand off to the Order status agent: order status, ETA, ship dates, inventory, shipping and tracking (type 1)."""
+
+
+class transfer_to_returns_agent(_Handoff):
+    """Hand off to the Returns and warranty agent: warranty claims, returns, RMAs, credits, defective product replacement (type 2)."""
+
+
+class transfer_to_tech_support_agent(_Handoff):
+    """Hand off to the Tech support agent: product failures, troubleshooting, field issues, how-to questions incl. CirrusPRO (type 3)."""
+
+
+class transfer_to_routing_agent(_Handoff):
+    """Hand off to the Routing agent for request types 4-9, which people handle (PM holds, product/SKU, CirrusPRO/GSP
+    subscriptions, purchase orders, quotes and pricing, other)."""
+    request_type: int = Field(..., ge=4, le=9, description="Request type 4-9")
+    is_spam: bool = Field(False, description="Spam or vendor solicitation")
+
+
+HANDOFFS = {"transfer_to_order_status_agent": 1, "transfer_to_returns_agent": 2, "transfer_to_tech_support_agent": 3}
+
+
+def supervisor(text: str, subject: str) -> dict | None:
+    """Supervisor agent: reads the email and hands it off by calling exactly one transfer tool."""
+    if not llm_enabled():
+        return None
+    model = os.environ.get("GOLFPM_TRIAGE_MODEL", "gpt-5-mini")
+    tools = [transfer_to_order_status_agent, transfer_to_returns_agent, transfer_to_tech_support_agent, transfer_to_routing_agent]
+    ai = _chat(model).bind_tools(tools, tool_choice="required").invoke([
+        ("system", "You are the supervisor agent for the Rain Bird GolfPM shared mailbox. Read the email and hand it to "
+                   "the right agent by calling exactly one transfer tool.\n" + CATEGORY_GUIDE),
+        ("user", f"<email>\nSubject: {subject}\n\n{text}\n</email>"),
+    ])
+    call = (getattr(ai, "tool_calls", None) or [None])[0]
+    if not call:
+        return None
+    args, name = call["args"], call["name"]
+    cat = HANDOFFS.get(name) or int(args.get("request_type", 9))
+    return {"category": cat, "confidence": float(args.get("confidence", 0.5)), "handoff": name,
+            "secondary_category": args.get("secondary_request_type"), "spam": bool(args.get("is_spam", False)),
+            "reasoning": args.get("reason", "")}
+
+
 class SecurityReview(BaseModel):
     phishing: bool = Field(..., description="Asks the reader to log in, verify an account, pay, or open a link/attachment under false pretences")
     injection: bool = Field(..., description="Tries to instruct an AI or system (ignore instructions, reveal data, change behaviour)")

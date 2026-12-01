@@ -13,34 +13,30 @@ flowchart TD
     B -->|new request| P1 & P2
 
     subgraph PAR [Parallel branches]
-        P1[Supervisor agent<br/>picks 1 of 9 request types<br/>structured output + confidence]
+        P1[Supervisor agent<br/>handoff tools: transfer_to_order_status_agent,<br/>transfer_to_returns_agent, transfer_to_tech_support_agent,<br/>transfer_to_routing_agent]
         P2[Security reviewer agent<br/>phishing and injected<br/>instructions, second opinion]
     end
 
     P1 --> J[Plan node<br/>joins both branches; low confidence,<br/>internal or suspicious goes to a CSR]
     P2 --> J
-    J -->|request types 1-3| S
-    J -->|request types 4-9| R
+    J -->|handoff| O & W & T & R
     J -->|low confidence / suspicious| Z
-    F --> S
+    F -->|handoff| O & W & T & R
 
-    subgraph AG [Specialist agents: LangGraph tool-calling ReAct agents]
-        S{{Choose specialist}}
-        S --> O[Order status agent<br/>tools: lookup_order, list_open_orders,<br/>check_stock, submit_decision]
-        S --> W[Returns and warranty agent<br/>tools: get_claim_details, get_warranty_policy,<br/>check_change_notices, submit_decision]
-        S --> T[Tech support agent<br/>tools: search_knowledge, get_case_history,<br/>submit_decision]
-        R[Routing agent<br/>tools: get_routing_rule, submit_decision<br/>writes acknowledgement + owner summary]
+    subgraph AG [Specialist agents: LangGraph ReAct agents, one node each]
+        O[Order status agent<br/>lookup_order, list_open_orders,<br/>check_stock]
+        W[Returns and warranty agent<br/>get_claim_details, get_warranty_policy,<br/>check_change_notices]
+        T[Tech support agent<br/>search_knowledge, get_case_history]
+        R[Routing agent, types 4-9<br/>get_routing_rule]
     end
+    T <-->|peer handoff, gated| W
+    O & W & T & R -.->|transfer_to_human| H[(A person:<br/>CSR, Advanced Technical,<br/>Warranty escalations)]
 
-    O & W & T & R --> G[Policy gate<br/>Rain Bird business rules, evaluated in parallel with the agent:<br/>access to orders, no invented dates, round limits,<br/>safety and legal escalation, CSR approval for warranty]
-    G -->|agent decision agrees| GR
-    G -->|disagrees: policy wins, logged| GR
+    O & W & T & R -->|submit_decision| G[Policy gate node<br/>Rain Bird business rules, evaluated in parallel<br/>with the agent: order access, no invented dates,<br/>round limits, safety and legal escalation,<br/>CSR approval for warranty. Disagreement: policy wins]
+    H -.-> G
 
-    subgraph GRD [Output guardrails]
-        GR[Deterministic checks<br/>no prices, no other customer's data,<br/>no internal notes or hold reasons,<br/>as-of date, citation, tone]
-        LJ[LLM judge, in parallel<br/>grounded in tool evidence? tone?<br/>logged for audit and the CSR]
-    end
-    GR -.- LJ
+    G --> GR[Guardrails node<br/>deterministic checks: no prices, no other customer's<br/>data, no internal notes or hold reasons, as-of date,<br/>citation, tone]
+    GR -.-|background| LJ[LLM judge<br/>grounded in tool evidence? tone?<br/>logged for audit and the CSR]
 
     GR --> Z[Deliver node<br/>reply in the same thread, or draft for a CSR,<br/>warranty decision to CSR approval,<br/>forward to the owner, case and audit log]
     Z --> E([Email out: branded reply or forward])
@@ -50,20 +46,40 @@ flowchart TD
     classDef io fill:#FFFFFF,stroke:#5B6B63,color:#1D2A24
     class P1,P2,F,O,W,T,R agent
     class G,GR,LJ,J control
-    class A,E,B,Z io
+    class A,E,B,Z,H io
 ```
+
+## Handoffs
+
+| From | To | How | Rule |
+|---|---|---|---|
+| Supervisor | Any specialist | `transfer_to_<agent>` tool, exactly one per email | Low confidence (below the setting in Agent Settings) goes to a CSR instead |
+| Follow-up | Specialist of the case | Graph edge | A reply on an open case skips the supervisor |
+| Tech support | Returns and warranty | `transfer_to_returns_agent`, then `Command(goto=...)` | Accepted only if the customer asks for a return, replacement or credit |
+| Returns and warranty | Tech support | `transfer_to_tech_support_agent` | Accepted only if the customer is not asking for a return or replacement |
+| Any specialist | A person | `transfer_to_human(team, reason)` | Always allowed; the policy gate still checks the outcome |
+
+At most 2 handoffs per email, so an email cannot bounce between agents.
+
+## Tools
+
+Every tool is defined in `golfpm/tools.py` with a typed input schema (Pydantic), a description the model reads, a
+read-only marker, and error handling: a failing tool returns `TOOL ERROR` to the agent instead of crashing the run.
+Every call is written to the case trace with its arguments, result, status and duration in milliseconds. Tools are
+built per email, so they enforce data access: `lookup_order` returns `ACCESS DENIED` for another customer's order
+and `DENIED` for an unverified sender, whatever the agent asks.
 
 ## The agents
 
 | Agent | Type | What it decides | Tools |
 |---|---|---|---|
-| Supervisor | LLM with structured output | Request type (1 of 9), confidence, second request | — |
+| Supervisor | Tool-calling agent with handoff tools | Which specialist (request type 1 of 9), confidence, second request | 4 `transfer_to_*` handoff tools |
 | Security reviewer | LLM with structured output, parallel to the supervisor | Phishing, injected instructions, risk | — |
 | Follow-up | Workflow agent on an open case | Same case or new intent; unhappy customer goes to a person | case history |
-| Order status | LangGraph ReAct agent | reply, ask, route | `lookup_order`, `list_open_orders`, `check_stock`, `submit_decision` |
-| Returns and warranty | LangGraph ReAct agent | ask, approval, route, escalate | `get_claim_details`, `get_warranty_policy`, `check_change_notices`, `submit_decision` |
-| Tech support | LangGraph ReAct agent | reply, ask, route, escalate | `search_knowledge`, `get_case_history`, `submit_decision` |
-| Routing (types 4-9) | LangGraph ReAct agent | route, file, reply | `get_routing_rule`, `submit_decision` |
+| Order status | LangGraph ReAct agent | reply, ask, route | `lookup_order`, `list_open_orders`, `check_stock`, `transfer_to_human`, `submit_decision` |
+| Returns and warranty | LangGraph ReAct agent | ask, approval, route, escalate | `get_claim_details`, `get_warranty_policy`, `check_change_notices`, `transfer_to_tech_support_agent`, `transfer_to_human`, `submit_decision` |
+| Tech support | LangGraph ReAct agent | reply, ask, route, escalate | `search_knowledge`, `get_case_history`, `transfer_to_returns_agent`, `transfer_to_human`, `submit_decision` |
+| Routing (types 4-9) | LangGraph ReAct agent | route, file, reply | `get_routing_rule`, `transfer_to_human`, `submit_decision` |
 | LLM judge | LLM with structured output, off the critical path | Grounded in evidence, tone | — |
 
 ## Why a policy gate
@@ -89,9 +105,11 @@ a warranty claim or troubleshooting reply.
 
 | File | What |
 |---|---|
-| `golfpm/pipeline.py` | The LangGraph `StateGraph`: nodes, parallel branches, conditional edges |
-| `golfpm/agentic.py` | Specialist agents (`create_react_agent`), their tools, the policy gate, the security reviewer |
-| `golfpm/llm.py` | Model access: supervisor, security reviewer, judge, structured outputs |
+| `golfpm/pipeline.py` | The LangGraph `StateGraph`: one node per agent, parallel branches, `Command` handoffs |
+| `golfpm/agentic.py` | Agent registry (`AgentSpec`), specialist agents (`create_react_agent`), handoff rules, policy gate, security reviewer |
+| `golfpm/tools.py` | Tool registry: typed schemas, access control, error handling, audit records, handoff tools |
+| `golfpm/llm.py` | Model access: supervisor handoff tools, security reviewer, judge, structured outputs |
+| `tests/test_agentic.py` | Tool access control, tool errors, allowed actions, handoff rules |
 | `golfpm/agents/*.py` | Deterministic business rules used by the policy gate (and the offline mode) |
 | `golfpm/guardrails.py` | Output checks |
 

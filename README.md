@@ -210,7 +210,7 @@ docker run -p 8000:8000 --env-file .env -v ./demo_config.json:/app/demo_config.j
 |---|---|
 | `golfpm/api.py` | FastAPI app: REST API, serves the web console |
 | `golfpm/pipeline.py` | LangGraph graph: intake, parallel supervisor and security agents, specialist agent, policy gate, guardrails, deliver ([agentic flow](docs/AGENTIC_FLOW.md)) |
-| `golfpm/agentic.py` | Specialist tool-calling agents (LangGraph ReAct), their tools, the policy gate |
+| `golfpm/agentic.py`, `golfpm/tools.py` | Agent registry, specialist tool-calling agents (LangGraph ReAct), handoffs, policy gate; tool registry with typed schemas |
 | `golfpm/intake.py`, `triage.py`, `guardrails.py` | Sender check and screening, classification, output checks |
 | `golfpm/agents/` | Business rules per request type (used by the policy gate and in offline mode) |
 | `golfpm/mailbox.py` | Live mailbox (IMAP in, SMTP out, threading) |

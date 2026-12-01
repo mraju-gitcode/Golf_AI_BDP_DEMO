@@ -1,9 +1,11 @@
-"""Agentic orchestration graph (LangGraph StateGraph).
+"""Multi-agent orchestration graph (LangGraph StateGraph).
 
-    intake ─┬─> [supervisor agent ║ security reviewer agent]  (parallel branches)
-            │        └──────────────┬─────────────┘
-            │                     plan ──> specialist agent (tool-calling) ──> policy gate ──> guardrails ──> deliver
-            ├─> follow-up agent ──────────────┘                                    (rules ║ LLM judge, parallel)
+    intake ─┬─> [supervisor agent ║ security reviewer agent]   parallel branches
+            │                 └──────┬──────┘
+            │                       plan ──handoff──> order_status_agent | returns_agent | tech_support_agent | routing_agent
+            ├─> follow-up agent ──handoff──┘              specialists hand off to each other (Command goto) or to a person
+            │                                                    │
+            │                                               policy gate ──> guardrails (rules, LLM judge in background) ──> deliver
             └─> deliver (duplicate, auto-reply, CSR-owned thread, reply on a routed case)
 
 Specialist agents (golfpm/agentic.py) plan and act with tools; the policy gate and output checks keep
@@ -17,6 +19,7 @@ import time
 from typing import Any, TypedDict
 
 from langgraph.graph import END, StateGraph
+from langgraph.types import Command
 
 from concurrent.futures import ThreadPoolExecutor
 
@@ -38,6 +41,9 @@ class State(TypedDict, total=False):
     case: dict
     triage: dict
     security: dict
+    run: dict
+    hops: int
+    handoff_note: str
     followup: dict
     decision: dict
     guard: list
@@ -131,7 +137,8 @@ def node_followup(state: State) -> State:
         _log(state, "followup", f"Case moved from category {case['category']} to {cat}")
     state["triage"] = {"category": cat, "confidence": 1.0, "method": "thread", "reasoning": res["reason"],
                        "force_escalate": res.get("force_escalate", False)}
-    state["next"] = "agent"
+    _log(state, "followup", f"Follow-up agent: handed off to {agentic.agent_name(cat)}")
+    state["next"] = agentic.agent_for(cat)
     return state
 
 
@@ -139,7 +146,11 @@ def node_supervisor(state: State) -> dict:
     """Supervisor agent: reads the email and picks the request type (structured output). Runs in parallel with security."""
     intake = state["intake"]
     res = run_triage(intake["model_text"], state["email"]["subject"])
-    _log(state, "triage", f"Supervisor agent: category {res['category']} ({get_config()['categories'][str(res['category'])]['short']}), confidence {res['confidence']}", res)
+    short = get_config()["categories"][str(res["category"])]["short"]
+    if res.get("handoff"):
+        _log(state, "triage", f"Supervisor agent called {res['handoff']}: {short}, confidence {res['confidence']}", res)
+    else:
+        _log(state, "triage", f"Supervisor (rules): category {res['category']} ({short}), confidence {res['confidence']}", res)
     return {"triage": res}
 
 
@@ -174,7 +185,7 @@ def node_plan(state: State) -> State:
                                      forward={"to": "GolfPM CSR review queue + Security", "summary": summarize(state["email"], intake["model_text"])})
         state["next"] = "deliver"
     else:
-        state["next"] = "agent"
+        state["next"] = agentic.agent_for(cat)
     return state
 
 
@@ -183,12 +194,37 @@ def _run_agent(state: State) -> dict:
     return agentic.run_agent(email, intake, tri, case, lambda step, title, detail=None: _log(state, step, title, detail))
 
 
-def node_agent(state: State) -> State:
-    d = _run_agent(state)
+def make_specialist(key: str):
+    """A specialist agent node. Ends with a handoff (Command goto) to a peer agent or to the policy gate."""
+    spec = agentic.SPECS[key]
+
+    def node(state: State) -> Command:
+        email, intake, case, tri = state["email"], state["intake"], state["case"], state["triage"]
+        log = lambda step, title, detail=None: _log(state, step, title, detail)
+        run = agentic.run_specialist(key, email, intake, tri, case, log, state.get("handoff_note", ""))
+        h, hops = run.get("handoff"), state.get("hops", 0)
+        if h and h["to"] in agentic.SPECS:
+            ok, why = agentic.handoff_allowed(key, h["to"], intake)
+            target = agentic.SPECS[h["to"]]
+            if ok and hops < agentic.MAX_HANDOFFS:
+                _log(state, "agent", f"Handoff: {spec.name} -> {target.name}", {"reason": h["reason"]})
+                return Command(goto=h["to"], update={
+                    "triage": dict(tri, category=target.category, handoff_from=key, method=tri.get("method")),
+                    "hops": hops + 1, "handoff_note": f"Handed off from the {spec.name}: {h['reason']}"})
+            _log(state, "policy", f"Handoff to {target.name} declined by handoff policy", {"rule": why, "agent_reason": h["reason"]})
+        elif h and h["to"] == "human":
+            _log(state, "agent", f"Handoff: {spec.name} -> a person ({h['team']})", {"reason": h["reason"]})
+        return Command(goto="policy_gate", update={"run": run})
+
+    node.__name__ = key
+    return node
+
+
+def node_policy_gate(state: State) -> State:
+    d = agentic.policy_gate(state["email"], state["run"], lambda step, title, detail=None: _log(state, step, title, detail))
     state["decision"] = d
     cat = state["triage"]["category"]
     _log(state, "agent", f"{agentic.agent_name(cat)}: {d['action']}", {"reason": d["reason"], "sources": d["sources"]})
-    state["next"] = "guard"
     return state
 
 
@@ -343,16 +379,20 @@ def build_graph():
     g.add_node("supervisor", node_supervisor)
     g.add_node("security", node_security)
     g.add_node("plan", node_plan)
-    g.add_node("agent", node_agent)
+    specialists = list(agentic.SPECS)
+    for key in specialists:
+        peers = tuple(k for k, _ in agentic.SPECS[key].peers)
+        g.add_node(key, make_specialist(key), destinations=peers + ("policy_gate",))
+    g.add_node("policy_gate", node_policy_gate)
     g.add_node("agent_draft", node_agent_draft)
     g.add_node("guard", node_guard)
     g.add_node("deliver", node_deliver)
     g.set_entry_point("intake")
     g.add_conditional_edges("intake", _route, ["deliver", "followup", "supervisor", "security"])
     g.add_edge(["supervisor", "security"], "plan")  # join the parallel branches
-    g.add_conditional_edges("followup", _route, {"guard": "guard", "agent": "agent"})
-    g.add_conditional_edges("plan", _route, {"deliver": "deliver", "agent": "agent", "agent_draft": "agent_draft"})
-    g.add_edge("agent", "guard")
+    g.add_conditional_edges("followup", _route, ["guard", *specialists])
+    g.add_conditional_edges("plan", _route, ["deliver", "agent_draft", *specialists])
+    g.add_edge("policy_gate", "guard")
     g.add_edge("agent_draft", "deliver")
     g.add_edge("guard", "deliver")
     g.add_edge("deliver", END)

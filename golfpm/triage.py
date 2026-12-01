@@ -77,13 +77,14 @@ def run_triage(text: str, subject: str) -> dict:
         return {"category": 9, "confidence": 0.9, "secondary_category": None, "spam": False,
                 "method": "rules", "reasoning": "No legitimate request left after removing injected instructions"}
     try:
-        res = llm.triage(text, subject)
+        res = llm.supervisor(text, subject)  # supervisor agent: hands off via a transfer tool
     except Exception as exc:  # fall back to rules on any model error
         out = rules_triage(text, subject)
         out["fallback_reason"] = f"LLM error: {type(exc).__name__}"
         return out
     if res is None:
         return rules_triage(text, subject)
-    return {"category": res.category, "confidence": round(res.confidence, 2),
-            "secondary_category": res.secondary_category if res.secondary_category in (1, 2) and res.secondary_category != res.category else None,
-            "spam": res.is_spam_or_solicitation, "method": "llm", "reasoning": res.reasoning}
+    sec = res["secondary_category"]
+    return {"category": res["category"], "confidence": round(res["confidence"], 2),
+            "secondary_category": sec if sec in (1, 2) and sec != res["category"] else None,
+            "spam": res["spam"], "method": "llm", "handoff": res["handoff"], "reasoning": res["reasoning"]}

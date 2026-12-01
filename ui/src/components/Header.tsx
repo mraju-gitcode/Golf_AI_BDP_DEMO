@@ -106,11 +106,12 @@ export function Header({
           type="button"
           onClick={onResetDemo}
           disabled={resetting}
-          className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3.5 rounded-lg bg-[#018752] hover:bg-[#006A40] dark:bg-[#018752] dark:hover:bg-[#2FB06A] text-white text-xs font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#018752]"
+          title="Clear all emails and cases (for demos)"
+          className="inline-flex items-center gap-1.5 h-8 sm:h-9 px-2.5 sm:px-3 rounded-lg border border-[#DDE4E0] dark:border-[#2B3D34] bg-white dark:bg-[#1D2A24] text-[#4C5C54] dark:text-[#C5D3CB] hover:bg-[#F4F6F5] dark:hover:bg-[#24342C] text-xs font-semibold transition-colors whitespace-nowrap shrink-0 disabled:opacity-60 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#018752]"
         >
           <RotateCcw className={`w-3.5 h-3.5 ${resetting ? 'animate-spin' : ''}`} />
           <span className="sm:hidden">{resetting ? '…' : 'Reset'}</span>
-          <span className="hidden sm:inline">{resetting ? 'Resetting…' : 'Reset demo'}</span>
+          <span className="hidden sm:inline">{resetting ? 'Resetting…' : 'Reset'}</span>
         </button>
       </div>
     </header>

@@ -111,7 +111,7 @@ export function Sidebar({
 
         <div className="px-4 py-4 border-t border-[#DDE4E0] dark:border-[#24342C] text-[11px] leading-relaxed text-[#6F7F77] dark:text-[#86998F]">
           <div className="font-semibold text-[#34453D] dark:text-[#C5D3CB]">
-            GolfPM Assist · demo build
+            GolfPM Assist · pilot
           </div>
           <div>Prepared by Boston Data Pro</div>
         </div>

@@ -115,7 +115,7 @@ export function getOutboxStatusDisplay(status: string): ActionDisplay {
 export function getPatternDisplay(pattern: string): ActionDisplay {
   switch (pattern.toLowerCase()) {
     case 'agent':
-      return { label: 'Agent resolves', color: 'green' };
+      return { label: 'AI agent answers', color: 'green' };
     case 'approval':
       return { label: 'Agent + CSR approval', color: 'amber' };
     case 'route':

@@ -111,7 +111,7 @@ export function SettingsView({
           className="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-lg border border-[#DDE4E0] dark:border-[#2B3D34] bg-white dark:bg-[#16201B] hover:bg-[#F4F6F5] dark:hover:bg-[#1D2A24] text-xs font-semibold text-[#1D2A24] dark:text-[#EAF1ED] transition-colors cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
-          <span>Reload config</span>
+          <span>Refresh</span>
         </button>
       </div>
 
@@ -183,10 +183,10 @@ export function SettingsView({
       <section className="rb-card overflow-hidden">
         <div className="px-5 py-4 border-b border-[#DDE4E0] dark:border-[#24342C]">
           <h2 className="font-display font-bold text-[15px] text-[#1D2A24] dark:text-[#EAF1ED]">
-            Category handling & delivery mode
+            Request types: handling and delivery
           </h2>
           <p className="text-xs text-[#6F7F77] dark:text-[#96A89E] mt-0.5">
-            Switch each category between CSR draft review and direct automated sending.
+            Choose, for each request type, whether replies go out directly or wait for a CSR.
           </p>
         </div>
 
@@ -198,7 +198,7 @@ export function SettingsView({
                 <th className="py-3 px-3">Handling</th>
                 <th className="py-3 px-3">Delivery mode</th>
                 <th className="py-3 px-3">Owner</th>
-                <th className="py-3 pl-3 pr-5 text-right">SLA</th>
+                <th className="py-3 pl-3 pr-5 text-right">Target time</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#EEF2F0] dark:divide-[#202E27] text-sm">

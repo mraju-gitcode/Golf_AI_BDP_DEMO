@@ -86,8 +86,7 @@ export function KnowledgeView({ onError }: { onError: (err: unknown, fallback: s
         <div>
           <h1 className="font-display font-bold text-xl text-[#1D2A24] dark:text-[#EAF1ED]">Knowledge Sources</h1>
           <p className="text-sm text-[#6F7F77] dark:text-[#96A89E] mt-0.5">
-            The approved documents the agents may use, and how each one may be used. All synthetic stand-ins for the
-            Box and rainbird.com sources in the Behavior Specification.
+            The approved documents the AI agent may use, where each one lives, and how it may be used.
           </p>
         </div>
         <button
@@ -155,7 +154,7 @@ export function KnowledgeView({ onError }: { onError: (err: unknown, fallback: s
                     <div className="text-xs text-[#6F7F77] dark:text-[#96A89E] mt-0.5">
                       {d.doc_type} · {d.owner} · {d.location} · updated {d.updated}
                     </div>
-                    <div className="text-xs text-[#4C5C54] dark:text-[#B3C2BA] mt-1.5">{d.usage}</div>
+                    <div className="text-xs text-[#4C5C54] dark:text-[#B3C2BA] mt-1.5">{d.usage.replace(/\s*\((?:[A-Z]{1,2}-[A-Z]?\d+[^)]*)\)/g, '')}</div>
                     {d.sections.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-2">
                         {d.sections.map((s) => (

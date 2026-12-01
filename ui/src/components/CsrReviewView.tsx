@@ -57,9 +57,9 @@ function ReviewCard({
   const isOverdue = Boolean(item.overdue);
   const ageText =
     item.age_minutes !== undefined && item.sla_minutes !== undefined
-      ? `${formatSlaDuration(item.age_minutes)} / ${formatSlaDuration(item.sla_minutes)} SLA`
+      ? `${formatSlaDuration(item.age_minutes)} of ${formatSlaDuration(item.sla_minutes)} target`
       : item.sla_minutes !== undefined
-        ? `SLA ${formatSlaDuration(item.sla_minutes)}`
+        ? `Target ${formatSlaDuration(item.sla_minutes)}`
         : null;
 
   return (
@@ -72,11 +72,11 @@ function ReviewCard({
       <div className="px-5 py-3.5 bg-[#FAFBFB] dark:bg-[#131C18] border-b border-[#DDE4E0] dark:border-[#24342C] flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <ToneBadge
-            label={isApproval ? 'Warranty determination' : 'Draft reply'}
+            label={isApproval ? 'Warranty decision' : 'Draft reply'}
             tone={isApproval ? 'amber' : 'blue'}
           />
           <h2 className="font-display font-bold text-[15px] text-[#1D2A24] dark:text-[#EAF1ED] truncate">
-            {item.subject}
+            {item.subject.replace(/^Approve warranty determination:\s*/i, '')}
           </h2>
           {isBlocked && (
             <ToneBadge label="Blocked by output checks" tone="red" />
@@ -123,7 +123,6 @@ function ReviewCard({
             {item.meta?.internal_sender && (
               <span>· Internal sender</span>
             )}
-            <span className="font-mono text-[11px]">{item.id}</span>
           </div>
 
           <label htmlFor={`review-draft-${item.id}`} className="sr-only">
@@ -171,13 +170,13 @@ function ReviewCard({
         </div>
 
         {/* Right Side: Monospace panel */}
-        <div className="lg:col-span-5 rounded-lg bg-[#F4F6F5] dark:bg-[#0F1613] border border-[#DDE4E0] dark:border-[#24342C] p-4 font-mono text-xs text-[#1D2A24] dark:text-[#D5E1DA] overflow-auto max-h-[320px]">
+        <div className={`lg:col-span-5 rounded-lg bg-[#F4F6F5] dark:bg-[#0F1613] border border-[#DDE4E0] dark:border-[#24342C] p-4 text-xs text-[#1D2A24] dark:text-[#D5E1DA] overflow-auto max-h-[380px] ${isApproval ? '' : 'font-mono'}`}>
           {isApproval ? (
             <div>
               <div className="text-[10.5px] font-display font-bold uppercase tracking-wider text-[#6F7F77] dark:text-[#8DA196] mb-2">
                 Case summary
               </div>
-              <div className="whitespace-pre-wrap leading-relaxed">{item.body}</div>
+              <CaseSummary text={item.body} />
             </div>
           ) : (
             <div className="space-y-4">
@@ -244,6 +243,39 @@ function ReviewCard({
         </div>
       </div>
     </article>
+  );
+}
+
+/** Case summary as labelled facts and short sections, instead of raw text. */
+function CaseSummary({ text }: { text: string }) {
+  const lines = (text || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  return (
+    <div className="space-y-1.5 text-[12.5px] leading-relaxed font-sans">
+      {lines.map((line, idx) => {
+        const fact = line.match(/^[-•*]\s*([^:]{2,40}):\s*(.+)$/);
+        if (fact) {
+          return (
+            <div key={idx} className="grid grid-cols-[110px_1fr] gap-2">
+              <span className="text-[#6F7F77] dark:text-[#8DA196]">{fact[1].replace(/\*\*/g, '')}</span>
+              <span className="text-[#1D2A24] dark:text-[#EAF1ED] font-medium">{fact[2].replace(/\*\*/g, '')}</span>
+            </div>
+          );
+        }
+        const heading = !/^[-•*\d]/.test(line) && line.length < 60 && !/[.]$/.test(line);
+        if (heading) {
+          return (
+            <div key={idx} className="pt-2 text-[11px] font-display font-bold uppercase tracking-wider text-[#006A40] dark:text-[#6EE09F]">
+              {line.replace(/[:*#]/g, '').trim()}
+            </div>
+          );
+        }
+        return (
+          <p key={idx} className="text-[#34453D] dark:text-[#C5D3CB]">
+            {line.replace(/^[-•*]\s*/, '').replace(/\*\*/g, '')}
+          </p>
+        );
+      })}
+    </div>
   );
 }
 

@@ -229,9 +229,12 @@ export default function App() {
   // Dashboard stays current while it is open (new mail, CSR decisions, automation changes)
   useEffect(() => {
     if (activeSection !== 'dashboard' || backendStatus === 'unreachable') return;
-    const t = setInterval(() => void loadMetrics(true), 3000);
+    const t = setInterval(() => {
+      void loadMetrics(true);
+      void loadReviewQueue(true);
+    }, 3000);
     return () => clearInterval(t);
-  }, [activeSection, backendStatus, loadMetrics]);
+  }, [activeSection, backendStatus, loadMetrics, loadReviewQueue]);
 
   // Refresh relevant data when switching tabs
   useEffect(() => {
@@ -708,6 +711,13 @@ export default function App() {
               metrics={metrics}
               loading={loadingMetrics}
               onRefresh={() => void loadMetrics(false)}
+              reviewQueue={reviewQueue}
+              recentEmails={processedEmails}
+              onOpenReview={() => setActiveSection('review')}
+              onOpenEmail={(id) => {
+                setActiveSection('inbox');
+                void handleSelectProcessedEmail(id);
+              }}
             />
           )}
 

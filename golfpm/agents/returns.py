@@ -18,6 +18,7 @@ NON_WARRANTY_RE = re.compile(r"\b(over-?ordered|overstock|excess|surplus|unused|
 FAILURE_RE = re.compile(r"\b(fail|stopp|broke|defect|crack|leak|not (work|rotat|pop)|won'?t|doesn'?t|warranty)\w*", re.I)
 RETURN_FOR_CREDIT_RE = re.compile(r"\b(return|send back)\b.*\bcredit\b|\bcredit\b.*\breturn", re.I | re.S)
 REQUIRED = ["contact", "part_numbers"]
+GREETING_RE = re.compile(r"^\s*(hi|hello|dear|hey|good (morning|afternoon))\b[^\n.!]*[,!.]?\s*", re.I)
 INSTALL_RE = re.compile(r"install(?:ed|ation)?(?:\s+(?:on|date))?\D{0,12}(\d{4}-\d{2}-\d{2})", re.I)
 DATECODE_RE = re.compile(r"\bdate code\s*(?:is|:)?\s*([A-Z0-9][A-Z0-9-]{2,})", re.I)
 FORM_NOTE = ("Warranty information form (synthetic demo form): course name, course contact name and phone, affected part "
@@ -97,7 +98,7 @@ def handle(email: dict, intake: dict, triage: dict, case: dict) -> dict:
     summary = (f"Course: {fields.get('course_name', intake['sender']['account_name'])}\n"
                f"Contact: {fields.get('contact')}\nParts: {fields.get('part_numbers')}\n"
                f"Install date: {fields.get('install_date', 'not given')}  |  Date code: {fields.get('date_code', 'not given')}\n"
-               f"Failure: {fields.get('failure_description', summarize(email, text, 160))}\n\n"
+               f"Failure: {fields.get('failure_description', summarize(email, GREETING_RE.sub('', text.strip()), 160))}\n\n"
                f"Policy reference: {section['title']} / {section['heading']}: {section['text']}\n"
                + ("".join(f"\n{n}" for n in notes)) +
                f"\n\nValidation checklist ({checklist['title']}):\n{checklist['text']}\n\n"

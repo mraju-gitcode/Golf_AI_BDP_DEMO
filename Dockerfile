@@ -1,13 +1,13 @@
 # GolfPM Assist: one container for the agent, the API and the web console (React build in ui/dist).
-# The same image runs on AWS (ECS/App Runner), Azure (Container Apps) and Snowflake (Snowpark Container Services).
-# Snowflake needs linux/amd64:  docker build --platform linux/amd64 -t golfpm-assist:latest .
+# Build:  docker build -t golfpm-assist:latest .
+# Run:    docker run -p 8000:8000 --env-file .env -v ./demo_config.json:/app/demo_config.json golfpm-assist:latest
 FROM python:3.11-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PORT=8000
 WORKDIR /app
 
-COPY requirements.txt requirements-snowflake.txt ./
-RUN pip install --no-cache-dir -r requirements.txt -r requirements-snowflake.txt
+COPY requirements.txt ./
+RUN pip install --no-cache-dir -r requirements.txt
 
 COPY golfpm ./golfpm
 COPY data ./data

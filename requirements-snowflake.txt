@@ -1,2 +1,0 @@
-# Only needed when orders are read from Snowflake (GOLFPM_ORDER_SOURCE=snowflake)
-snowflake-connector-python>=3.12

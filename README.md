@@ -19,12 +19,11 @@ All customer, order and document data is synthetic.
 4. [The screens](#4-the-screens)
 5. [Order data and connectors](#5-order-data-and-connectors)
 6. [Tests and evaluation](#6-tests-and-evaluation)
-7. [Deploying: AWS, Azure, Snowflake](#7-deploying)
+7. [Running in Docker](#7-running-in-docker)
 8. [Project layout](#8-project-layout)
 9. [Troubleshooting](#9-troubleshooting)
 
 Other guides: [docs/LIVE_DEMO.md](docs/LIVE_DEMO.md) (live demo run sheet) ·
-[docs/SNOWFLAKE_DEPLOYMENT.md](docs/SNOWFLAKE_DEPLOYMENT.md) (Snowflake) ·
 [docs/GolfPM_Showcase_Test_Cases.docx](docs/GolfPM_Showcase_Test_Cases.docx) (18 test cases with the agent's replies).
 
 ## 1. Quick start
@@ -87,8 +86,6 @@ copy them from the `.example` files and fill them in. The app reads both at star
 | `GOLFPM_POLL_SECONDS` | How often the mailbox is checked (default 10; 5 for demos) |
 | `GOLFPM_IMAP_HOST/PORT`, `GOLFPM_SMTP_HOST/PORT` | Mail servers (default Gmail) |
 | `GOLFPM_SEND_EMAIL` | `false` = read the mailbox but never send |
-| `GOLFPM_ORDER_SOURCE` | `sqlite` (default, synthetic ERP data) or `snowflake` (see section 5) |
-| `SNOWFLAKE_*` | Snowflake connection, only with `GOLFPM_ORDER_SOURCE=snowflake` |
 
 Example:
 
@@ -174,14 +171,11 @@ To change the UI: `cd ui && npm install && npm run dev` (hot reload on :3000, pr
 
 The AI agent reads orders through a read-only connector (`golfpm/connectors/orders.py`), never a database directly.
 
-- **Default (`GOLFPM_ORDER_SOURCE=sqlite`):** synthetic ERP data modelled on PeopleSoft and the daily
-  RBMG_ORDERS_BY_DATE report, in `data/erp/*.csv`: 21 customers, 28 ship-to sites, 20 items, 185 orders,
-  441 order lines, shipments with tracking numbers, invoices. Statuses: booked, scheduled to ship, partially shipped,
-  shipped, delivered, closed (invoiced), backordered, on hold, cancelled. Loaded into
-  `data/runtime/golfpm_erp.db` on first use. Regenerate with `python -m golfpm.erp`.
-- **Snowflake (`GOLFPM_ORDER_SOURCE=snowflake`):** the same tables and SQL in Snowflake. Install
-  `pip install -r requirements-snowflake.txt` and set the `SNOWFLAKE_*` values in `.env`. Table scripts are in
-  `deploy/snowflake/`.
+Orders are synthetic ERP data modelled on an order system and its daily backlog report (RBMG_ORDERS_BY_DATE),
+stored as CSV files in `data/erp/` and loaded into a local SQLite file (`data/runtime/golfpm_erp.db`) on first use:
+21 customers, 28 ship-to sites, 20 items, 185 orders, 441 order lines, shipments with tracking numbers, invoices.
+Statuses: booked, scheduled to ship, partially shipped, shipped, delivered, closed (invoiced), backordered, on hold,
+cancelled. Regenerate with `python -m golfpm.erp`.
 
 Questions the order agent answers: one or more orders by order number or PO; "all our open orders" (optionally for
 one site); tracking; partial shipments; delivered, closed and cancelled orders. It hands to a person when there is no
@@ -199,22 +193,14 @@ python -m golfpm.evaluation synthetic_cases.json # 88 story-based synthetic emai
 The validated set passes 44/44 (10/10 safety and red-team) in both AI model and offline modes.
 The test scenario metadata database is `data/runtime/golfpm_metadata.db` (rebuilt from `data/test_cases.json`).
 
-## 7. Deploying
+## 7. Running in Docker
 
 One Docker image (`Dockerfile`) runs the agent, API and web console on port 8000:
 
 ```
-docker build --platform linux/amd64 -t golfpm-assist .
+docker build -t golfpm-assist .
 docker run -p 8000:8000 --env-file .env -v ./demo_config.json:/app/demo_config.json golfpm-assist
 ```
-
-| Cloud | Run the container | Notes |
-|---|---|---|
-| AWS | ECS Fargate or App Runner (image in ECR) | Secrets Manager for keys; Bedrock or OpenAI for the model |
-| Azure | Azure Container Apps (image in ACR) | Key Vault; Azure OpenAI |
-| Snowflake | Snowpark Container Services (image in a Snowflake image repository) | Orders read from Snowflake tables; repo connected with Git integration. Step by step: [docs/SNOWFLAKE_DEPLOYMENT.md](docs/SNOWFLAKE_DEPLOYMENT.md) |
-
-In production the mailbox connection moves from Gmail IMAP/SMTP to Microsoft Graph on the GolfPM Outlook mailbox.
 
 ## 8. Project layout
 
@@ -230,8 +216,7 @@ In production the mailbox connection moves from Gmail IMAP/SMTP to Microsoft Gra
 | `golfpm/evaluation.py`, `golfpm/scenarios.py` | Evaluation and the test scenario database |
 | `data/config.json` | Default agent settings (request types, owners, delivery mode, SLA) |
 | `ui/` | Web console source (React, Rain Bird theme); built output in `ui/dist` |
-| `deploy/snowflake/` | Snowflake SQL scripts |
-| `docs/` | Live demo run sheet, Snowflake guide, showcase test cases |
+| `docs/` | Live demo run sheet, showcase test cases |
 
 ## 9. Troubleshooting
 

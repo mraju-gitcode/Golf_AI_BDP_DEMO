@@ -1,18 +1,11 @@
 """Order data connector: read-only access to the ERP order tables.
 
-The agent never talks to a database directly; it asks this connector. Two back ends share the same
-tables and SQL (see golfpm/erp.py and deploy/snowflake/):
-
-  GOLFPM_ORDER_SOURCE=sqlite     (default) data/runtime/golfpm_erp.db, built from data/erp/*.csv
-  GOLFPM_ORDER_SOURCE=snowflake  the same tables in Snowflake (database/schema from env, see below)
-
-Snowflake settings (env): SNOWFLAKE_ACCOUNT, SNOWFLAKE_USER, SNOWFLAKE_PASSWORD or SNOWFLAKE_PRIVATE_KEY_FILE,
-SNOWFLAKE_WAREHOUSE, SNOWFLAKE_DATABASE, SNOWFLAKE_SCHEMA, SNOWFLAKE_ROLE. Inside Snowpark Container Services the
-OAuth token at /snowflake/session/token is used automatically. Requires `pip install snowflake-connector-python`.
+The agent never talks to a database directly; it asks this connector. The demo source is a SQLite file
+(data/runtime/golfpm_erp.db) built from the CSV files in data/erp/ (see golfpm/erp.py). A production source
+(the client's order system) would implement the same OrderSource methods.
 """
 from __future__ import annotations
 
-import os
 import sqlite3
 import threading
 from functools import lru_cache
@@ -115,41 +108,9 @@ class SQLiteOrderSource(OrderSource):
         return self._con().execute(sql, params).fetchall()
 
 
-class SnowflakeOrderSource(OrderSource):  # pragma: no cover - needs a Snowflake account
-    name = "snowflake"
-    mark = "%s"
-
-    def __init__(self):
-        import snowflake.connector  # noqa: PLC0415  (optional dependency)
-        kw = {k: os.environ[e] for k, e in [("account", "SNOWFLAKE_ACCOUNT"), ("warehouse", "SNOWFLAKE_WAREHOUSE"),
-                                              ("database", "SNOWFLAKE_DATABASE"), ("schema", "SNOWFLAKE_SCHEMA"),
-                                              ("role", "SNOWFLAKE_ROLE")] if os.environ.get(e)}
-        token = Path("/snowflake/session/token")
-        if token.exists():  # running inside Snowpark Container Services
-            kw.update(host=os.environ.get("SNOWFLAKE_HOST"), authenticator="oauth", token=token.read_text())
-        else:
-            kw["user"] = os.environ["SNOWFLAKE_USER"]
-            if os.environ.get("SNOWFLAKE_PRIVATE_KEY_FILE"):
-                kw["private_key_file"] = os.environ["SNOWFLAKE_PRIVATE_KEY_FILE"]
-            else:
-                kw["password"] = os.environ["SNOWFLAKE_PASSWORD"]
-        self._con = snowflake.connector.connect(**kw)
-        self._lock = threading.Lock()
-
-    def _query(self, sql, params=()):
-        with self._lock:
-            cur = self._con.cursor()
-            try:
-                cur.execute(sql, params)
-                return [tuple("" if v is None else str(v) for v in r) for r in cur.fetchall()]
-            finally:
-                cur.close()
-
-
 @lru_cache(maxsize=1)
 def source() -> OrderSource:
-    kind = os.environ.get("GOLFPM_ORDER_SOURCE", "sqlite").lower()
-    return SnowflakeOrderSource() if kind == "snowflake" else SQLiteOrderSource()
+    return SQLiteOrderSource()
 
 
 def legacy_feed() -> dict:

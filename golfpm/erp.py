@@ -1,6 +1,6 @@
 """Synthetic ERP order data (stand-in for PeopleSoft and the RBMG_ORDERS_BY_DATE report).
 
-Tables (same names and columns in SQLite here and in Snowflake later):
+Tables (CSV files in data/erp/, loaded into SQLite):
   CUSTOMERS, SHIP_TO_SITES, CUSTOMER_CONTACTS, ITEMS,
   ORDER_HEADERS, ORDER_LINES, SHIPMENTS, INVOICES, FEED_METADATA
 and the view RBMG_ORDERS_BY_DATE (one row per order line, like the daily report).

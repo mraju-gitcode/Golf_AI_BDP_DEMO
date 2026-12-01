@@ -83,7 +83,7 @@ DEMO = _load_demo()
 
 
 def _load_orders() -> dict:
-    """Order feed from the ERP connector (SQLite by default, Snowflake when configured)."""
+    """Order feed from the ERP connector (SQLite, built from data/erp/*.csv)."""
     try:
         from .connectors.orders import legacy_feed
         return legacy_feed()

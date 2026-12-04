@@ -67,11 +67,15 @@ _merge_erp_contacts()
 
 
 def _load_demo() -> dict:
-    """demo_config.json (repo root, not committed): real addresses for the live demo."""
+    """Real addresses for the live demo: GOLFPM_DEMO_CONFIG_JSON (the file's content, for cloud deployments where it
+    is stored as a secret), else demo_config.json at the repo root (not committed)."""
+    raw = os.environ.get("GOLFPM_DEMO_CONFIG_JSON", "").strip()
     path = ROOT / "demo_config.json"
-    if not path.exists():
-        return {}
-    demo = json.loads(path.read_text(encoding="utf-8-sig"))
+    if not raw:
+        if not path.exists():
+            return {}
+        raw = path.read_text(encoding="utf-8-sig")
+    demo = json.loads(raw)
     accounts = {a["id"]: a for a in CONTACTS["accounts"]}
     for addr, acc_id in demo.get("contacts", {}).items():
         if acc_id in accounts and addr.lower() not in accounts[acc_id]["contacts"]:
@@ -142,4 +146,9 @@ def llm_enabled() -> bool:
     mode = os.environ.get("GOLFPM_MODE", "").lower()
     if mode == "offline":
         return False
-    return bool(os.environ.get("OPENAI_API_KEY"))
+    return bool(os.environ.get("OPENAI_API_KEY")) or azure_openai()
+
+
+def azure_openai() -> bool:
+    """Azure OpenAI is used when its endpoint and key are set (they take precedence over OPENAI_API_KEY)."""
+    return bool(os.environ.get("AZURE_OPENAI_ENDPOINT") and os.environ.get("AZURE_OPENAI_API_KEY"))

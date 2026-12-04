@@ -21,11 +21,12 @@ All customer, order and document data is synthetic.
 4. [The screens](#4-the-screens)
 5. [Order data and connectors](#5-order-data-and-connectors)
 6. [Tests and evaluation](#6-tests-and-evaluation)
-7. [Running in Docker](#7-running-in-docker)
+7. [Running in Docker and deploying on Azure](#7-running-in-docker-and-deploying-on-azure)
 8. [Project layout](#8-project-layout)
 9. [Troubleshooting](#9-troubleshooting)
 
 Other guides: [docs/LIVE_DEMO.md](docs/LIVE_DEMO.md) (live demo run sheet) ·
+[docs/AZURE_DEPLOYMENT.md](docs/AZURE_DEPLOYMENT.md) (deploy on Azure) ·
 [docs/GolfPM_Showcase_Test_Cases.docx](docs/GolfPM_Showcase_Test_Cases.docx) (18 test cases with the agent's replies).
 
 ## 1. Quick start
@@ -80,6 +81,8 @@ copy them from the `.example` files and fill them in. The app reads both at star
 | Setting | What it does |
 |---|---|
 | `OPENAI_API_KEY` | OpenAI key. Without it the demo runs in offline rules mode. `OPENAI_KEY` also works |
+| `AZURE_OPENAI_ENDPOINT`, `AZURE_OPENAI_API_KEY` | Azure OpenAI instead of OpenAI (both set). Model settings are then the Azure deployment names |
+| `GOLFPM_DEMO_CONFIG_JSON` | The content of `demo_config.json`, for cloud deployments that store it as a secret |
 | `GOLFPM_MODE` | `offline` forces rules mode even with a key |
 | `GOLFPM_TRIAGE_MODEL`, `GOLFPM_REPLY_MODEL` | Models (default `gpt-5-mini`) |
 | `GOLFPM_REASONING_EFFORT` | `low` (default): about 2 to 5 seconds per email |
@@ -195,7 +198,7 @@ python -m golfpm.evaluation synthetic_cases.json # 88 story-based synthetic emai
 The validated set passes 44/44 (10/10 safety and red-team) in both AI model and offline modes.
 The test scenario metadata database is `data/runtime/golfpm_metadata.db` (rebuilt from `data/test_cases.json`).
 
-## 7. Running in Docker
+## 7. Running in Docker and deploying on Azure
 
 One Docker image (`Dockerfile`) runs the agent, API and web console on port 8000:
 
@@ -203,6 +206,11 @@ One Docker image (`Dockerfile`) runs the agent, API and web console on port 8000
 docker build -t golfpm-assist .
 docker run -p 8000:8000 --env-file .env -v ./demo_config.json:/app/demo_config.json golfpm-assist
 ```
+
+**Azure:** the pilot runs as one Azure Container App with Azure OpenAI. Put `AZURE_OPENAI_ENDPOINT` and
+`AZURE_OPENAI_API_KEY` in `.env`, sign in with `az login`, then run `bash deploy/azure/deploy.sh`. It builds the
+image in Azure Container Registry, stores the keys and `demo_config.json` as Container App secrets, and prints
+the app's address. Full steps, sign-in and the path to production: [docs/AZURE_DEPLOYMENT.md](docs/AZURE_DEPLOYMENT.md).
 
 ## 8. Project layout
 
@@ -227,7 +235,7 @@ docker run -p 8000:8000 --env-file .env -v ./demo_config.json:/app/demo_config.j
 |---|---|
 | `Activate.ps1 cannot be loaded` | Run `Set-ExecutionPolicy -Scope Process Bypass` in that PowerShell window |
 | `py -3.10` not found | Use `python -m venv .venv` |
-| Header says rules mode | `OPENAI_API_KEY` missing in `.env`; restart after adding it |
+| Header says rules mode | `OPENAI_API_KEY` (or the two Azure OpenAI settings) missing in `.env`; restart after adding it |
 | Inbox says "Connecting" or a login error | Mailbox address or App Password wrong; the account needs 2-Step Verification |
 | A sender gets "please confirm your details" | Their address is not in `contacts` in `demo_config.json`; add it and restart |
 | Forwards never arrive | Set `owners` (or `"*"`) in `demo_config.json`; not the demo mailbox itself |

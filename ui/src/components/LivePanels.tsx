@@ -15,7 +15,11 @@ function useNow(ms = 1000) {
 const ago = (now: number, ts?: number | null) => {
   if (!ts) return 'not yet';
   const s = Math.max(0, Math.round(now / 1000 - ts));
-  return s < 60 ? `${s}s ago` : `${Math.round(s / 60)} min ago`;
+  if (s < 60) return `${s}s ago`;
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  const d = Math.round(s / 86400);
+  return d === 1 ? '1 day ago' : `${d} days ago`;
 };
 
 /** Top of the Inbox list in live mode: which mailbox, when it last checked, and emails being processed now. */
@@ -36,7 +40,13 @@ export function LiveMailboxHeader({ live }: { live: LiveStatus }) {
         </span>
       </div>
       <div className="text-xs text-[#4C5C54] dark:text-[#B3C2BA] truncate">
-        Customer email to the GolfPM team arrives here
+        {live.address ? (
+          <>
+            <span className="font-semibold text-[#018752] dark:text-[#2FB06A]">{live.address}</span> · customer email arrives here
+          </>
+        ) : (
+          'Customer email to the GolfPM team arrives here'
+        )}
       </div>
       {live.last_error && !live.connected && (
         <div className="text-[11px] text-[#B42318] dark:text-[#FCA5A5]">{live.last_error}</div>
@@ -76,7 +86,9 @@ export function LiveActivityLog({ live, activity }: { live: LiveStatus; activity
         </span>
         <span className="inline-flex items-center gap-1.5 text-xs text-[#4C5C54] dark:text-[#B3C2BA]" title={live.address}>
           <Radio className={`w-3.5 h-3.5 ${live.connected ? 'text-[#018752]' : 'text-[#F2A900]'}`} />
-          {`${live.connected ? 'Connected' : 'Connecting'} to the ${live.label || live.address} · checks every ${live.poll_seconds}s`}
+          {live.connected ? 'Connected to ' : 'Connecting to '}
+          <span className="font-semibold text-[#1D2A24] dark:text-[#EAF1ED]">{live.address || live.label}</span>
+          {` · checks every ${live.poll_seconds}s`}
         </span>
         <span className="ml-auto inline-flex items-center gap-3 text-xs text-[#6F7F77] tabular-nums">
           <span>
@@ -88,7 +100,7 @@ export function LiveActivityLog({ live, activity }: { live: LiveStatus; activity
       <ol className={`${expanded ? 'max-h-80 overflow-auto' : ''} divide-y divide-[#EEF2F0] dark:divide-[#1F2C26] font-mono text-[12px]`}>
         {rows.length === 0 && (
           <li className="px-4 py-3 text-[#6F7F77] font-sans text-sm">
-            Waiting for email. Send a message to the {live.label || live.address} and it will appear here within {live.poll_seconds}{' '}
+            Waiting for email. Send a message to {live.address || live.label} and it will appear here within {live.poll_seconds}{' '}
             seconds.
           </li>
         )}

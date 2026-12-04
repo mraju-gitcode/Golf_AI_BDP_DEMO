@@ -168,7 +168,7 @@ class Mailbox:
             typ, data = self.imap.uid("search", None, "ALL")
             uids = [int(u) for u in (data[0] or b"").split()]
             self.last_uid = max(uids) if uids else 0
-            store.log(None, None, "mailbox", f"Connected to the {self.s.label}; watching for new email")
+            store.log(None, None, "mailbox", f"Connected to {self.s.address} ({self.s.label}); watching for new email")
         self.status.update(connected=True, last_error=None)
 
     def poll_once(self) -> int:

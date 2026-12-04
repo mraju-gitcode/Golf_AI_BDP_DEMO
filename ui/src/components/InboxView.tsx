@@ -231,7 +231,9 @@ function receivedLabel(value?: string | number | null): string {
   const mins = Math.round((Date.now() - date.getTime()) / 60000);
   if (mins < 1) return 'just now';
   if (mins < 60) return `${mins} min ago`;
-  return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  if (date.toDateString() === new Date().toDateString()) return time;
+  return `${date.toLocaleDateString([], { month: 'short', day: 'numeric' })}, ${time}`;
 }
 
 /** One outbound email, shown the way it lands in an inbox. */
@@ -604,7 +606,7 @@ export function InboxView({
             )
           ) : processedEmails.length === 0 ? (
             <div className="p-6 text-center text-sm text-[#6F7F77] dark:text-[#96A89E]">
-              {live ? `Waiting for new email to the ${live.label || live.address}.` : 'No processed emails yet. Click a test scenario or compose a message to run the agent.'}
+              {live ? `Waiting for new email to ${live.address || live.label}.` : 'No processed emails yet. Click a test scenario or compose a message to run the agent.'}
             </div>
           ) : (
             processedEmails.map((item) => {
@@ -775,7 +777,7 @@ export function InboxView({
             </h2>
             <p className="text-sm text-[#6F7F77] dark:text-[#96A89E] max-w-md mx-auto mt-1.5 leading-relaxed">
               {live
-                ? `Send an email to the ${live.label || live.address}. It appears here within ${live.poll_seconds ?? 10} seconds.`
+                ? `Send an email to ${live.address || live.label}. It appears here within ${live.poll_seconds ?? 10} seconds.`
                 : 'Click any incoming email scenario on the left, or compose a custom message, to watch the triage, guardrails, and delivery trace step by step.'}
             </p>
           </div>

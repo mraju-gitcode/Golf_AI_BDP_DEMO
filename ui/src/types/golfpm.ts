@@ -13,10 +13,46 @@ export interface KnowledgeDocument {
   indexed: boolean;
   sections: string[];
   usage: string;
+  doc_number?: string;
+  published?: string;
+  scope?: string;
+  source_system?: string;
+  source_url?: string;
+  web_url?: string;
+  pages?: number | null;
+  synthetic?: boolean;
+  chunks?: number;
+}
+
+export interface KbHit {
+  chunk_id: string;
+  doc_id: string;
+  title: string;
+  heading: string;
+  page: number | null;
+  url: string;
+  audience: string;
+  synthetic: boolean;
+  score: number;
+  excerpt: string;
+  citation: string;
+}
+
+export interface KbStats {
+  database: string;
+  tables: Record<string, number>;
+  columns: Record<string, string[]>;
+  chunks_with_page: number;
+  built_at?: string;
 }
 
 export type DocumentPreview =
-  | { kind: 'sections'; doc: KnowledgeDocument; banner: string; sections: { heading: string; lines: string[] }[] }
+  | {
+      kind: 'sections';
+      doc: KnowledgeDocument;
+      banner: string;
+      sections: { heading: string; page?: number | null; url?: string; lines: string[] }[];
+    }
   | { kind: 'table'; doc: KnowledgeDocument; banner: string; note: string; headers: string[]; rows: string[][] }
   | { kind: 'pdf'; doc: KnowledgeDocument; url: string };
 
@@ -84,7 +120,15 @@ export interface ScenarioLibrary {
 
 export interface KnowledgeResponse {
   documents: KnowledgeDocument[];
-  stats: { total: number; indexed: number; public: number; internal: number };
+  stats: {
+    total: number;
+    indexed: number;
+    public: number;
+    internal: number;
+    rainbird?: number;
+    standins?: number;
+    chunks?: number;
+  };
 }
 
 export type BackendStatus = 'checking' | 'connected_llm' | 'connected_rules' | 'unreachable';
@@ -194,7 +238,7 @@ export interface ReviewQueueItem {
     blocked?: boolean;
     internal_sender?: boolean;
     checks?: Array<ReviewCheck | string>;
-    sources?: Array<string | { title?: string; name?: string; source?: string; url?: string }>;
+    sources?: Array<string | { title?: string; name?: string; source?: string; url?: string; section?: string; page?: number | null }>;
     [key: string]: unknown;
   };
 }

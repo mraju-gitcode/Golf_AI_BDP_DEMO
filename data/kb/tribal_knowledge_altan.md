@@ -1,6 +1,8 @@
 ---
 id: KB-TRIBAL
 title: GolfPM Tribal Knowledge Notes (Altan)
+source_system: Box
+synthetic: true
 source_url: internal
 audience: internal
 format: docx

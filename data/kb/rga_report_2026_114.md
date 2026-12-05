@@ -1,6 +1,8 @@
 ---
 id: KB-RGA-2026-114
 title: RGA Report RGA-2026-114 RB-7710 Drive Failures
+source_system: Box
+synthetic: true
 source_url: internal
 audience: internal
 format: pdf

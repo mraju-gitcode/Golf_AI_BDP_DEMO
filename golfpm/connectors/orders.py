@@ -125,7 +125,7 @@ def legacy_feed() -> dict:
             "ship_date": max((l["ship_date"] for l in shipped), default=None) or min((l["promised_date"] for l in o["lines"] if l["promised_date"]), default=None),
             "carrier": next((l["carrier"] for l in shipped if l["carrier"]), None),
             "tracking": next((l["tracking"] for l in shipped if l["tracking"]), None),
-            "lines": "; ".join(f"{l['item']} {l['description'].split(',')[0].lower()} x {l['qty']}" for l in o["lines"]),
+            "lines": "; ".join(f"{l['item']} {l['description'].split(',')[0]} x {l['qty']}" for l in o["lines"]),
             "internal_note": o["internal_note"] or "",
         })
     return {"_note": "SYNTHETIC ERP order data (see golfpm/erp.py). Invented orders only.",

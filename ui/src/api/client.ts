@@ -4,6 +4,8 @@ import type {
   LiveStatus,
   DocumentPreview,
   KnowledgeResponse,
+  KbHit,
+  KbStats,
   ScenarioLibrary,
   EvaluationRunResponse,
   HealthResponse,
@@ -155,6 +157,16 @@ export const golfpmApi = {
 
   getDocuments(): Promise<KnowledgeResponse> {
     return request<KnowledgeResponse>('/api/documents');
+  },
+
+  searchKnowledge(q: string, audience?: string): Promise<KbHit[]> {
+    const params = new URLSearchParams({ q });
+    if (audience) params.set('audience', audience);
+    return request<KbHit[]>(`/api/kb/search?${params.toString()}`);
+  },
+
+  getKbStats(): Promise<KbStats> {
+    return request<KbStats>('/api/kb/stats');
   },
 
   getMetrics(): Promise<MetricsResponse> {

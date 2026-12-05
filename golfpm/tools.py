@@ -152,7 +152,9 @@ def returns_tools(ctx: ToolContext) -> list[StructuredTool]:
 
     def get_warranty_policy(product: str) -> str:
         sec = knowledge.get_section("KB-WARRANTY", "Section 2.1" if "rotor" in product.lower() else "Section 2.2")
-        return f"{sec['title']} / {sec['heading']}: {sec['text']}" if sec else "No policy section found."
+        excl = knowledge.get_section("KB-WARRANTY", "Section 4")
+        return (f"{sec['title']} / {sec['heading']}: {sec['text']}\n{excl['heading']}: {excl['text']}"
+                if sec else "No policy section found.")
 
     def check_change_notices(date_code: str) -> str:
         wcn = knowledge.get_section("KB-WCN-2026-03", "Lot 2291")
@@ -168,7 +170,8 @@ def returns_tools(ctx: ToolContext) -> list[StructuredTool]:
 def tech_tools(ctx: ToolContext) -> list[StructuredTool]:
     def search_knowledge(query: str) -> str:
         hits = [h for h in knowledge.search(query, k=3, audience="public") if h["score"] >= tech_support.MIN_SCORE]
-        return "\n\n".join(f"[{h['title']} / {h['heading']}] ({h['source_url']})\n{h['text']}" for h in hits) or "No approved source matches."
+        return "\n\n".join(f"[{h['title']} / {h['heading']}" + (f" / page {h['page']}" if h.get("page") else "") +
+                             f"]\n{h['text']}\nCite as: {knowledge.cite(h)}" for h in hits) or "No approved source matches."
 
     def get_case_history() -> str:
         return json.dumps({"rounds_so_far": ctx.case["rounds"], "round_limit": get_config()["tech_support_max_rounds"],

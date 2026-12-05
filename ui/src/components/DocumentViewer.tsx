@@ -84,14 +84,43 @@ export function DocumentViewer({ doc, onClose }: { doc: KnowledgeDocument; onClo
 
           {preview?.kind === 'sections' && (
             <article className="mx-auto max-w-3xl bg-white dark:bg-[#16201B] rounded-lg shadow-sm border border-[#E4EAE6] dark:border-[#22322A] p-6 sm:p-8">
-              <div className="text-[11px] font-semibold text-white bg-[#018752] rounded px-3 py-1.5">{preview.banner}</div>
+              <div
+                className={`text-[11px] font-semibold rounded px-3 py-1.5 break-words ${
+                  doc.synthetic ? 'text-[#7A4B00] bg-[#FFF3D6]' : 'text-white bg-[#018752]'
+                }`}
+              >
+                {preview.banner}
+              </div>
               <h1 className="font-display font-bold text-xl text-[#018752] dark:text-[#2FB06A] mt-5">{doc.title}</h1>
               <div className="text-xs text-[#6F7F77] mt-1">
-                {doc.doc_type} | Owner: {doc.owner} | Updated: {doc.updated}
+                {doc.doc_type}
+                {doc.doc_number ? ` | ${doc.doc_number}` : ''} | Source: {doc.source_system || doc.location} | Owner:{' '}
+                {doc.owner} | Published: {doc.published || doc.updated}
               </div>
+              {(doc.web_url || doc.source_url) && (
+                <div className="flex flex-wrap gap-3 mt-2 text-xs font-semibold">
+                  {doc.source_url && (
+                    <a href={doc.source_url} target="_blank" rel="noreferrer" className="text-[#006A40] dark:text-[#6EE09F] hover:underline">
+                      Original document on rainbird.com ↗
+                    </a>
+                  )}
+                  {doc.web_url && doc.web_url !== doc.source_url && (
+                    <a href={doc.web_url} target="_blank" rel="noreferrer" className="text-[#006A40] dark:text-[#6EE09F] hover:underline">
+                      Support page ↗
+                    </a>
+                  )}
+                </div>
+              )}
               {preview.sections.map((s) => (
                 <section key={s.heading} className="mt-5">
-                  <h2 className="font-display font-bold text-[15px] text-[#018752] dark:text-[#2FB06A]">{s.heading}</h2>
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 className="font-display font-bold text-[15px] text-[#018752] dark:text-[#2FB06A]">{s.heading}</h2>
+                    {s.page && s.url && (
+                      <a href={s.url} target="_blank" rel="noreferrer" className="text-[11px] font-semibold text-[#006A40] dark:text-[#6EE09F] hover:underline">
+                        Cite: page {s.page} ↗
+                      </a>
+                    )}
+                  </div>
                   <div className="mt-1.5 space-y-1.5">
                     {s.lines.map((l, i) => (
                       <p key={i} className="text-[13.5px] leading-relaxed text-[#1D2A24] dark:text-[#DCE6E0]">

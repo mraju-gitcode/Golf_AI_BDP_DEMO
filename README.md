@@ -223,7 +223,7 @@ the app's address. Full steps, sign-in and the path to production: [docs/AZURE_D
 | `golfpm/agents/` | Business rules per request type (used by the policy gate and in offline mode) |
 | `golfpm/mailbox.py` | Live mailbox (IMAP in, SMTP out, threading) |
 | `golfpm/connectors/orders.py`, `golfpm/erp.py` | Order connector and synthetic ERP data |
-| `golfpm/knowledge.py`, `data/kb/`, `data/documents/` | Knowledge sources (synthetic) and the generated PDF/Word/Excel documents |
+| `golfpm/knowledge.py`, `data/kb/`, `data/documents/` | Knowledge base: published Rain Bird guides, O&M manual, 2026-2027 catalog and warranty policy (indexed extracts, cited to the page with links to rainbird.com) plus labelled stand-ins for internal Box sources; loaded into the SQLite tables `kb_documents` and `kb_chunks` (data/runtime/golfpm_knowledge.db) and rendered to PDF/Word |
 | `golfpm/evaluation.py`, `golfpm/scenarios.py` | Evaluation and the test scenario database |
 | `data/config.json` | Default agent settings (request types, owners, delivery mode, SLA) |
 | `ui/` | Web console source (React, Rain Bird theme); built output in `ui/dist` |

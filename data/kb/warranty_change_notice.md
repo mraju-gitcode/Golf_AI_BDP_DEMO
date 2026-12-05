@@ -1,6 +1,8 @@
 ---
 id: KB-WCN-2026-03
 title: Warranty Change Notice WCN-2026-03
+source_system: Box
+synthetic: true
 source_url: internal
 audience: internal
 format: pdf

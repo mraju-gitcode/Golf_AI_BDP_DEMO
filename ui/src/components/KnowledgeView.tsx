@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Eye, FileSpreadsheet, FileText, RefreshCw, Search } from 'lucide-react';
+import { Database, ExternalLink, Eye, FileSpreadsheet, FileText, Loader2, RefreshCw, Search } from 'lucide-react';
 import { golfpmApi } from '../api/client';
-import type { KnowledgeDocument, KnowledgeResponse } from '../types/golfpm';
+import type { KbHit, KbStats, KnowledgeDocument, KnowledgeResponse } from '../types/golfpm';
 import { DocumentViewer } from './DocumentViewer';
 import { ToneBadge } from './ToneBadge';
 
@@ -19,6 +19,12 @@ function groupOf(d: KnowledgeDocument): Filter {
   return d.audience === 'public' ? 'public' : 'internal';
 }
 
+function sourceBadge(d: KnowledgeDocument) {
+  if (d.synthetic) return <ToneBadge label={`Stand-in · ${d.source_system || 'internal'}`} tone="amber" />;
+  if (d.source_url) return <ToneBadge label="Rain Bird published" tone="green" />;
+  return null;
+}
+
 function audienceBadge(d: KnowledgeDocument) {
   if (d.audience === 'public') return <ToneBadge label="Customer-facing" tone="green" />;
   if (d.audience === 'customer') return <ToneBadge label="Customer attachment" tone="blue" />;
@@ -31,11 +37,32 @@ export function KnowledgeView({ onError }: { onError: (err: unknown, fallback: s
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [viewing, setViewing] = useState<KnowledgeDocument | null>(null);
+  const [kb, setKb] = useState<KbStats | null>(null);
+  const [ask, setAsk] = useState('Rotor on hole 9 pops up but does not rotate');
+  const [hits, setHits] = useState<KbHit[] | null>(null);
+  const [searching, setSearching] = useState(false);
+
+  const runSearch = useCallback(
+    async (q: string) => {
+      if (!q.trim()) return;
+      setSearching(true);
+      try {
+        setHits(await golfpmApi.searchKnowledge(q.trim()));
+      } catch (err) {
+        onError(err, 'Knowledge search failed');
+      } finally {
+        setSearching(false);
+      }
+    },
+    [onError],
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      setData(await golfpmApi.getDocuments());
+      const [docs, stats] = await Promise.all([golfpmApi.getDocuments(), golfpmApi.getKbStats()]);
+      setData(docs);
+      setKb(stats);
     } catch (err) {
       onError(err, 'Could not load knowledge sources');
     } finally {
@@ -52,7 +79,7 @@ export function KnowledgeView({ onError }: { onError: (err: unknown, fallback: s
     return (data?.documents ?? []).filter(
       (d) =>
         (filter === 'all' || groupOf(d) === filter) &&
-        (!q || `${d.title} ${d.doc_type} ${d.owner} ${d.location}`.toLowerCase().includes(q)),
+        (!q || `${d.title} ${d.doc_type} ${d.owner} ${d.location} ${d.doc_number ?? ''} ${d.source_system ?? ''}`.toLowerCase().includes(q)),
     );
   }, [data, filter, query]);
 
@@ -101,10 +128,90 @@ export function KnowledgeView({ onError }: { onError: (err: unknown, fallback: s
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5">
-        {tile('Documents', stats?.total ?? 0, 'PDF, Word and Excel files', true)}
-        {tile('Searched by agents', stats?.indexed ?? 0, 'indexed with citations')}
-        {tile('Customer-facing', stats?.public ?? 0, 'may be cited and linked in replies')}
-        {tile('Internal only', stats?.internal ?? 0, 'inform CSRs, never quoted')}
+        {tile('Documents', stats?.total ?? 0, `${stats?.indexed ?? 0} searched by agents`, true)}
+        {tile('Rain Bird published', stats?.rainbird ?? 0, 'guides, manual, catalog, policy')}
+        {tile('Indexed sections', stats?.chunks ?? 0, `${kb?.chunks_with_page ?? 0} cited to a page number`)}
+        {tile('Internal stand-ins', stats?.standins ?? 0, 'Box sources, until access is granted')}
+      </div>
+
+      <div className="grid grid-cols-1 xl:grid-cols-[1fr_1.4fr] gap-3.5">
+        <div className="rb-card p-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#1D2A24] dark:text-[#EAF1ED]">
+            <Database className="w-4 h-4 text-[#018752]" /> Knowledge database
+          </div>
+          <p className="text-xs text-[#6F7F77] dark:text-[#96A89E] mt-1">{kb?.database ?? '...'}</p>
+          <div className="mt-3 space-y-2">
+            {Object.entries(kb?.tables ?? {}).map(([t, n]) => (
+              <div key={t} className="rounded-lg border border-[#E4EAE6] dark:border-[#22322A] p-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="font-mono text-xs font-semibold text-[#1D2A24] dark:text-[#EAF1ED]">{t}</span>
+                  <span className="text-xs tabular-nums text-[#4C5C54] dark:text-[#B3C2BA]">{n} rows</span>
+                </div>
+                <div className="font-mono text-[10.5px] text-[#6F7F77] dark:text-[#8DA196] mt-1 break-words">
+                  {(kb?.columns[t] ?? []).join(', ')}
+                </div>
+              </div>
+            ))}
+          </div>
+          {kb?.built_at && <p className="text-[11px] text-[#6F7F77] mt-2">Indexed {kb.built_at}; rebuilt automatically when a source changes.</p>}
+        </div>
+
+        <div className="rb-card p-4">
+          <div className="flex items-center gap-2 text-sm font-semibold text-[#1D2A24] dark:text-[#EAF1ED]">
+            <Search className="w-4 h-4 text-[#018752]" /> Try the agent's knowledge search
+          </div>
+          <form
+            className="flex gap-2 mt-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void runSearch(ask);
+            }}
+          >
+            <input
+              value={ask}
+              onChange={(e) => setAsk(e.target.value)}
+              aria-label="Knowledge search question"
+              className="flex-1 min-w-0 h-9 px-3 rounded-lg border border-[#DDE4E0] dark:border-[#2B3D34] bg-white dark:bg-[#0F1613] text-sm text-[#1D2A24] dark:text-[#EAF1ED] focus:outline-none focus:ring-2 focus:ring-[#018752]"
+            />
+            <button
+              type="submit"
+              className="h-9 px-3.5 rounded-lg bg-[#018752] hover:bg-[#006A40] text-white text-xs font-semibold cursor-pointer inline-flex items-center gap-1.5"
+            >
+              {searching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />} Search
+            </button>
+          </form>
+          <ol className="mt-3 space-y-2">
+            {(hits ?? []).slice(0, 4).map((h, i) => (
+              <li key={h.chunk_id} className="rounded-lg border border-[#E4EAE6] dark:border-[#22322A] p-2.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-mono text-[#6F7F77]">#{i + 1} · {h.score.toFixed(2)}</span>
+                  <span className="text-xs font-semibold text-[#1D2A24] dark:text-[#EAF1ED]">
+                    {h.title} · {h.heading}
+                    {h.page ? ` · p. ${h.page}` : ''}
+                  </span>
+                  {h.audience === 'public' ? (
+                    <ToneBadge label="Can be cited" tone="green" />
+                  ) : (
+                    <ToneBadge label="Internal, never quoted" tone="amber" />
+                  )}
+                </div>
+                <p className="text-xs text-[#4C5C54] dark:text-[#B3C2BA] mt-1">{h.excerpt}…</p>
+                {h.url.startsWith('http') && (
+                  <a
+                    href={h.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#006A40] dark:text-[#6EE09F] hover:underline mt-1 break-all"
+                  >
+                    <ExternalLink className="w-3 h-3 shrink-0" /> {h.url.replace('https://www.', '')}
+                  </a>
+                )}
+              </li>
+            ))}
+            {hits && !hits.length && <li className="text-xs text-[#6F7F77]">No section matches; the agent would route this to a specialist.</li>}
+            {!hits && <li className="text-xs text-[#6F7F77]">Ask a question to see the ranked sections and the citation each reply would carry.</li>}
+          </ol>
+        </div>
       </div>
 
       <div className="rb-card">
@@ -150,10 +257,27 @@ export function KnowledgeView({ onError }: { onError: (err: unknown, fallback: s
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-sm text-[#1D2A24] dark:text-[#EAF1ED]">{d.title}</span>
                       <span className="text-[11px] font-mono uppercase text-[#6F7F77]">{d.format}</span>
+                      {d.doc_number && <span className="text-[11px] font-mono text-[#6F7F77]">{d.doc_number}</span>}
                     </div>
                     <div className="text-xs text-[#6F7F77] dark:text-[#96A89E] mt-0.5">
-                      {d.doc_type} · {d.owner} · {d.location} · updated {d.updated}
+                      {d.doc_type} · {d.owner} · {d.source_system || d.location}
+                      {d.pages ? ` · ${d.pages} pages` : ''}
+                      {d.chunks ? ` · ${d.chunks} sections indexed` : ''} · published {d.published || d.updated}
                     </div>
+                    {(d.source_url || d.web_url) && !d.synthetic && (
+                      <div className="flex flex-wrap gap-3 mt-1 text-xs font-semibold">
+                        {d.source_url && (
+                          <a href={d.source_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[#006A40] dark:text-[#6EE09F] hover:underline">
+                            <ExternalLink className="w-3 h-3" /> Original on rainbird.com
+                          </a>
+                        )}
+                        {d.web_url && d.web_url !== d.source_url && (
+                          <a href={d.web_url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-[#006A40] dark:text-[#6EE09F] hover:underline">
+                            <ExternalLink className="w-3 h-3" /> Support page
+                          </a>
+                        )}
+                      </div>
+                    )}
                     <div className="text-xs text-[#4C5C54] dark:text-[#B3C2BA] mt-1.5">{d.usage.replace(/\s*\((?:[A-Z]{1,2}-[A-Z]?\d+[^)]*)\)/g, '')}</div>
                     {d.sections.length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-2">
@@ -170,7 +294,9 @@ export function KnowledgeView({ onError }: { onError: (err: unknown, fallback: s
                   </div>
                 </div>
                 <div className="flex flex-wrap md:flex-col md:items-end gap-1.5 shrink-0">
+                  {sourceBadge(d)}
                   {audienceBadge(d)}
+                  {d.scope === 'policy' && <ToneBadge label="Policy (CSR use)" tone="blue" />}
                   {d.indexed ? (
                     <ToneBadge label="Searched by agents" tone="green" />
                   ) : (

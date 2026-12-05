@@ -40,7 +40,7 @@ def lookup(text: str) -> list[tuple[str, dict | None]]:
 
 
 def _qty(l: dict) -> str:
-    return f"{l['qty']} x {l['item']} ({l['description'].split(',')[0].lower()})"
+    return f"{l['qty']} x {l['item']} ({l['description'].split(',')[0]})"
 
 
 def _ship(l: dict) -> str:

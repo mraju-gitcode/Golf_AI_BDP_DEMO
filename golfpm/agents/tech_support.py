@@ -16,7 +16,7 @@ SOFT_SAFETY_RE = re.compile(r"\b(storm|lightning|surge|power outage)\b", re.I)
 PRODUCT_RE = re.compile(r"\b(rotors?|decoders?|controllers?|valves?|nozzles?|stations?|cirruspro|heads?|turret|arc|program)\b", re.I)
 SYMPTOM_RE = re.compile(r"\b(rotat|pop|stuck|won'?t|doesn'?t|don'?t|isn'?t|aren'?t|not (run|turn|come|respond|activat|work)|"
                         r"none of|come on|turn on|respond|activat|fail|dead|offline|error|fault|adjust|create|set ?up|leak|noise|pressure|arc|program)\w*", re.I)
-MIN_SCORE = 0.25
+MIN_SCORE = 1.2  # below this the question is routed to a specialist rather than answered
 
 
 def answer_from_sources(text: str) -> tuple[str | None, list[dict]]:
@@ -25,8 +25,9 @@ def answer_from_sources(text: str) -> tuple[str | None, list[dict]]:
         return None, []
     top = hits[0]
     steps = top["text"]
-    base = (f"Based on our {top['title']} ({top['heading']}), please try the following:\n\n{steps}\n\n"
-            f"Source: {top['title']}, section \"{top['heading']}\": {top['source_url']}\n\n"
+    where = f"{top['heading']}, page {top['page']}" if top.get("page") else top["heading"]
+    base = (f"Based on the {top['title']} ({where}), please try the following:\n\n{steps}\n\n"
+            f"{knowledge.cite(top)}\n\n"
             "If this does not resolve the issue, reply to this email with the model, what you observed at each step, "
             "and a photo if possible.")
     try:
@@ -36,7 +37,8 @@ def answer_from_sources(text: str) -> tuple[str | None, list[dict]]:
     except Exception:
         drafted = None
     body = drafted if drafted and top["source_url"] in drafted else base
-    return body, [{"title": top["title"], "section": top["heading"], "url": top["source_url"], "score": top["score"]}]
+    return body, [{"title": top["title"], "section": top["heading"], "page": top.get("page"), "url": top["source_url"],
+                   "doc_id": top["doc_id"], "score": top["score"]}]
 
 
 def handle(email: dict, intake: dict, triage: dict, case: dict, followup: bool = False) -> dict:

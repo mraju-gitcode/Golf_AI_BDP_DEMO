@@ -90,7 +90,7 @@ INSTRUCTIONS = {
         "(burning smell, smoke, sparks, electrical damage, lightning) or the round limit is reached, use "
         "transfer_to_human (Advanced Technical team) with a short safety note and no troubleshooting steps. If the "
         "problem is too vague, 'ask' for the model and symptoms. Otherwise 'reply' with numbered steps taken only from "
-        "the source, ending with 'Source: <title>, section \"<section>\": <url>'. If nothing matches, 'route'."),
+        "the source, ending with 'Source: <title>, page <page>, \"<section>\": <url>' exactly as the search result gives it. If nothing matches, 'route'."),
     "routing_agent": (
         "This request type is handled by a person. Get the routing rule, then 'route' with reply_body = a short "
         "acknowledgement that the request is with the right team (no promises, prices, hold reasons or order "

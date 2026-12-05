@@ -1,6 +1,8 @@
 ---
 id: KB-WARRANTY-QS
 title: Warranty Validation Questions (Altan and Javier)
+source_system: Box
+synthetic: true
 source_url: internal
 audience: internal
 format: docx

@@ -1,6 +1,8 @@
 ---
 id: KB-RETURNS-PROCESS
 title: Golf Returns Process (Jen)
+source_system: Box
+synthetic: true
 source_url: internal
 audience: internal
 format: docx

@@ -1,6 +1,8 @@
 ---
 id: KB-CIRRUSPRO-HOWTO
-source_url: https://www.rainbird.com/golf/support
+source_url: https://www.rainbird.com/golf/products/cirrusprotm/support
+source_system: Box
+synthetic: true
 audience: public
 title: CirrusPRO How-To Video Index
 format: docx

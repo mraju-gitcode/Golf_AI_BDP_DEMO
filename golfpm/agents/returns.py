@@ -93,8 +93,11 @@ def handle(email: dict, intake: dict, triage: dict, case: dict) -> dict:
         sources += [wcn, knowledge.get_section("KB-RGA-2026-114", "Summary")]
     if not fields.get("date_code"):
         notes.append("Date code missing: WCN-2026-03 requires it before a determination.")
+    exclusions = knowledge.get_section("KB-WARRANTY", "Section 4")
+    sources.append(exclusions)
     checklist = knowledge.get_section("KB-WARRANTY-QS", "Questions to confirm")
     sources.append(checklist)
+    period = _period_check(product, fields.get("install_date"))
     summary = (f"Course: {fields.get('course_name', intake['sender']['account_name'])}\n"
                f"Contact: {fields.get('contact')}\nParts: {fields.get('part_numbers')}\n"
                f"Install date: {fields.get('install_date', 'not given')}  |  Date code: {fields.get('date_code', 'not given')}\n"
@@ -102,8 +105,10 @@ def handle(email: dict, intake: dict, triage: dict, case: dict) -> dict:
                f"Policy reference: {section['title']} / {section['heading']}: {section['text']}\n"
                + ("".join(f"\n{n}" for n in notes)) +
                f"\n\nValidation checklist ({checklist['title']}):\n{checklist['text']}\n\n"
-               "Draft determination: within the warranty period based on the install date given; "
-               "recommend approval subject to CSR review of photos and date codes.")
+               f"Policy exclusions ({exclusions['heading']}): {exclusions['text']}\n\n"
+               f"Draft determination: {period} "
+               + ("Recommend approval subject to CSR review of photos, date codes and the purchase date."
+                  if " within " in period else "Recommend the CSR reviews eligibility before any approval."))
     try:
         better = llm.write("Write a short warranty case summary for a CSR: facts, the policy section that applies, "
                            "and a recommended determination. Do not decide; recommend. The facts listed were extracted "
@@ -121,3 +126,21 @@ def handle(email: dict, intake: dict, triage: dict, case: dict) -> dict:
                     case_status="pending_approval", checks={"no_commitment": True},
                     sources=[{"title": s["title"], "section": s["heading"], "url": s["source_url"], "audience": s["audience"]}
                              for s in sources if s])
+
+
+def _period_check(product: str, install_date: str | None) -> str:
+    """Install date against the policy period (Rain Bird policy: golf rotors 3 years, 5 with a Rain Bird swing
+    joint; other golf products per Section 2.2). The warranty runs from the date of original purchase."""
+    from datetime import date
+
+    years, label = (3, "3-year golf rotor warranty (5 years if installed with a Rain Bird swing joint, proof required)") \
+        if product == "rotor" else (1, "golf product warranty in Section 2.2 (1 year for decoders and controllers)")
+    try:
+        installed = date.fromisoformat(str(install_date)[:10])
+    except ValueError:
+        return f"install date not given; check the purchase date against the {label}."
+    months = (date.today().year - installed.year) * 12 + date.today().month - installed.month
+    within = months < years * 12
+    return (f"installed {installed.isoformat()}, about {months} months ago, which is "
+            f"{'within' if within else 'outside'} the {label}. The period runs from the date of original purchase, "
+            "so confirm it with the distributor's invoice.")

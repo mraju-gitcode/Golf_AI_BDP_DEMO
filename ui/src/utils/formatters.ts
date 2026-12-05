@@ -269,11 +269,13 @@ export function normalizeReviewCheck(check: ReviewCheck | string): NormalizedChe
 }
 
 export function normalizeReviewSource(
-  source: string | { title?: string; name?: string; source?: string; url?: string },
+  source: string | { title?: string; name?: string; source?: string; url?: string; section?: string; page?: number | null },
 ): string {
   if (typeof source === 'string') return source;
   const title = source.title || source.name || source.source || 'Knowledge source';
-  return source.url ? `${title} (${source.url})` : title;
+  const where = [source.section, source.page ? `p. ${source.page}` : ''].filter(Boolean).join(', ');
+  const label = where ? `${title}, ${where}` : title;
+  return source.url && source.url.startsWith('http') ? `${label} (${source.url})` : label;
 }
 
 export interface ComposeValidationResult {

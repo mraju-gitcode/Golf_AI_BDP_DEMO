@@ -1,8 +1,10 @@
 ---
 id: KB-TB-2026-07
 title: Technical Bulletin TB-2026-07 Nozzle Part Changes
+source_system: rainbird.com golf specifier (sign-in)
+synthetic: true
 source_url: https://www.rainbird.com/golfspecifier
-audience: public
+audience: internal
 format: pdf
 doc_type: Technical bulletin
 owner: Golf Product Management

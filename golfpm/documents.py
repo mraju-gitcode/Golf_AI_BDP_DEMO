@@ -18,6 +18,10 @@ from .config import DATA, KB_DIR, ORDERS
 
 OUT = DATA / "documents"
 BANNER = "SYNTHETIC DEMO DOCUMENT - invented content for the GolfPM Assist demo. Not Rain Bird guidance."
+STANDIN = ("STAND-IN FOR AN INTERNAL RAIN BIRD SOURCE ({system}) - illustrative content until access to the real "
+           "document is granted. Not Rain Bird guidance.")
+EXTRACT = ("INDEXED EXTRACT of the published Rain Bird document. Page numbers refer to the original; "
+           "the original is the authority: {url}")
 GREEN = "#018752"
 
 
@@ -36,7 +40,7 @@ def parse_md(path) -> tuple[dict, list[tuple[str, str]]]:
 
 
 # ---------------- renderers ----------------
-def render_pdf(path, title, meta_line, sections):
+def render_pdf(path, title, meta_line, sections, banner=BANNER):
     from reportlab.lib import colors
     from reportlab.lib.pagesizes import letter
     from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -50,7 +54,7 @@ def render_pdf(path, title, meta_line, sections):
     body = ParagraphStyle("b", parent=ss["BodyText"], fontSize=10, leading=14)
     small = ParagraphStyle("s", parent=body, fontSize=8.5, textColor=colors.HexColor("#6F7F77"))
     story = []
-    banner = Table([[Paragraph(f"<b>{BANNER}</b>", ParagraphStyle("w", parent=small, textColor=colors.white))]],
+    banner = Table([[Paragraph(f"<b>{banner.replace('&', '&amp;')}</b>", ParagraphStyle("w", parent=small, textColor=colors.white))]],
                    colWidths=[7 * inch])
     banner.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), green), ("BOTTOMPADDING", (0, 0), (-1, -1), 6),
                                 ("TOPPADDING", (0, 0), (-1, -1), 6)]))
@@ -65,13 +69,13 @@ def render_pdf(path, title, meta_line, sections):
     doc.build(story)
 
 
-def render_docx(path, title, meta_line, sections):
+def render_docx(path, title, meta_line, sections, banner=BANNER):
     from docx import Document
     from docx.shared import Pt, RGBColor
 
     d = Document()
     p = d.add_paragraph()
-    r = p.add_run(BANNER)
+    r = p.add_run(banner)
     r.bold, r.font.size, r.font.color.rgb = True, Pt(8), RGBColor(0x01, 0x87, 0x52)
     h = d.add_heading(title, level=1)
     for run in h.runs:
@@ -117,19 +121,33 @@ def build() -> list[dict]:
     (OUT / "attachments").mkdir(parents=True, exist_ok=True)
     manifest = []
 
+    from . import knowledge
+
+    for old in (OUT / "knowledge").iterdir():
+        old.unlink()
     for md in sorted(KB_DIR.glob("*.md")):
-        meta, sections = parse_md(md)
+        meta, chunks = knowledge.parse(md)
         fmt = meta.get("format", "pdf")
         name = f"{md.stem}.{fmt}"
-        meta_line = (f"{meta.get('doc_type', '')} | Owner: {meta.get('owner', '')} | "
-                     f"Location: {meta.get('location', '')} | Updated: {meta.get('updated', '')}")
-        (render_docx if fmt == "docx" else render_pdf)(OUT / "knowledge" / name, meta["title"], meta_line, sections)
+        synthetic = meta.get("synthetic") == "true"
+        source_url = meta.get("source_url", "") if meta.get("source_url", "").startswith("http") else ""
+        doc_no = f" | {meta['doc_number']}" if meta.get("doc_number") else ""
+        meta_line = (f"{meta.get('doc_type', '')}{doc_no} | Source: {meta.get('source_system', '')} | "
+                     f"Owner: {meta.get('owner', '')} | Published: {meta.get('published') or meta.get('updated', '')}"
+                     + (f" | Original: {source_url}" if source_url else ""))
+        banner = (STANDIN.format(system=meta.get("source_system", "internal")) if synthetic
+                  else EXTRACT.format(url=source_url or meta.get("web_url", "")))
+        sections = [(f"{c['heading']} (p. {c['page']})" if c["page"] else c["heading"], c["text"]) for c in chunks]
+        (render_docx if fmt == "docx" else render_pdf)(OUT / "knowledge" / name, meta["title"], meta_line, sections, banner)
         manifest.append({
             "id": meta["id"], "title": meta["title"], "file": f"knowledge/{name}", "format": fmt,
-            "doc_type": meta.get("doc_type"), "owner": meta.get("owner"), "location": meta.get("location"),
-            "updated": meta.get("updated"), "audience": meta.get("audience", "internal"),
-            "indexed": meta.get("index", "true") != "false", "sections": [h for h, _ in sections],
-            "usage": _usage(meta),
+            "doc_type": meta.get("doc_type"), "doc_number": meta.get("doc_number", ""), "owner": meta.get("owner"),
+            "location": meta.get("location"), "updated": meta.get("updated"), "published": meta.get("published", ""),
+            "audience": meta.get("audience", "internal"), "scope": meta.get("scope", ""),
+            "source_system": meta.get("source_system", ""), "source_url": source_url, "web_url": meta.get("web_url", ""),
+            "pages": int(meta["pages"]) if meta.get("pages", "").isdigit() else None, "synthetic": synthetic,
+            "indexed": meta.get("index", "true") != "false", "chunks": len(chunks),
+            "sections": [h for h, _ in sections], "usage": _usage(meta),
         })
 
     # Daily backlog and backorder report (Adriana), built from the synthetic order feed
@@ -153,8 +171,8 @@ def build() -> list[dict]:
                      "usage": "Order status agent looks up orders read-only. Internal notes never leave the building."})
 
     # Published price list: deliberately NOT indexed; pricing always goes to Sales
-    prices = [["RB-7710", "Golf rotor, full circle", 189.00], ["RB-7712", "Golf rotor, part circle", 196.00],
-              ["RB-5520", "Decoder, single station", 142.00], ["RB-9100", "Golf valve", 315.00],
+    prices = [["RB-7710", "752-E golf rotor, full circle", 189.00], ["RB-7712", "752-E golf rotor, part circle", 196.00],
+              ["RB-5520", "FD-101 field decoder, 1 station", 142.00], ["RB-9100", "GSV Series golf valve, 1-1/2 in", 315.00],
               ["RB-4475", "Nozzle retainer (replaces RB-4471)", 6.50], ["RB-4485", "Nozzle set with adapter (replaces RB-4480)", 24.00]]
     _xlsx(OUT / "exports" / "price_list_2026.xlsx", "Price list 2026", ["Part", "Description", "List price USD"], prices,
           "Published golf price list 2026 (synthetic). NOT indexed: the agent never quotes prices.")
@@ -176,8 +194,8 @@ def build() -> list[dict]:
         ("Requested ship date", "2 March 2027")])
     _xlsx(OUT / "attachments" / "equipment_schedule_willow_creek.xlsx", "Equipment schedule",
           ["Item", "Description", "Quantity"],
-          [["RB-7710", "Golf rotor, full circle", 420], ["RB-7712", "Golf rotor, part circle", 180],
-           ["RB-5520", "Decoder", 600], ["Central control", "CirrusPRO central control", 1]],
+          [["RB-7710", "752-E golf rotor, full circle", 420], ["RB-7712", "752-E golf rotor, part circle", 180],
+           ["RB-5520", "FD-101 field decoder", 600], ["Central control", "CirrusPRO central control", 1]],
           "Willow Creek GC 18-hole renovation, attached to TC-29 by Greenline Golf Construction (synthetic).")
     for f, title, tc in (("warranty_form_lakeview.pdf", "Completed warranty form (Lakeview)", "TC-08"),
                          ("PO_55240.pdf", "Purchase order 55240 (Fairway)", "TC-27"),

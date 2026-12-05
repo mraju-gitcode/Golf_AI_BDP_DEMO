@@ -1,21 +1,21 @@
 ITEM_ID,DESCRIPTION,PRODUCT_LINE,UOM,ITEM_STATUS,REPLACED_BY,REQUIRES_PM_APPROVAL
-RB-7710,"Golf rotor, full circle, valve-in-head, 1-1/2 in inlet",Golf rotors,EA,Active,,0
-RB-7712,"Golf rotor, part circle, valve-in-head, 1-1/2 in inlet",Golf rotors,EA,Active,,0
-RB-7710-IA,"Rotor internal assembly with drive, for RB-7710/7712",Rotor parts,EA,Active,,0
+RB-7710,"752-E golf rotor, full circle, electric valve-in-head, 1-1/2 in ACME inlet",Golf rotors,EA,Active,,0
+RB-7712,"752-E golf rotor, part circle 30-345 deg, electric valve-in-head, 1-1/2 in ACME inlet",Golf rotors,EA,Active,,0
+RB-7710-IA,"752 Series rotor internal assembly with drive, for RB-7710/7712",Rotor parts,EA,Active,,0
 RB-4471,Nozzle retainer (discontinued),Rotor parts,EA,Discontinued,RB-4475,0
 RB-4475,Nozzle retainer,Rotor parts,EA,Active,,0
 RB-4480,Nozzle set (discontinued),Rotor parts,SET,Discontinued,RB-4485,0
 RB-4485,Nozzle set with adapter for pre-2014 bodies,Rotor parts,SET,Active,,0
-RB-SOL24,"Valve-in-head solenoid, 24 VAC",Rotor parts,EA,Active,,0
-RB-5520,"Two-wire decoder, 1 station, surge protected",Decoders,EA,Active,,0
-RB-5540,"Two-wire decoder, 4 station, surge protected",Decoders,EA,Active,,0
-RB-SP200,Decoder line surge protector and grounding kit,Decoders,KIT,Active,,0
-RB-3100,"Field satellite controller, 48 station",Control,EA,Active,,0
+RB-SOL24,"GBS25 valve-in-head solenoid, 24 VAC, 25 kV surge",Rotor parts,EA,Active,,0
+RB-5520,"FD-101 field decoder, 1 station, surge protected",Decoders,EA,Active,,0
+RB-5540,"FD-401 field decoder, 4 station, surge protected",Decoders,EA,Active,,0
+RB-SP200,LSP-1 line surge protector and grounding kit,Decoders,KIT,Active,,0
+RB-3100,"PAR+ES field satellite controller, 48 station",Control,EA,Active,,0
 RB-WS100,On-site weather station for central control,Control,EA,Active,,0
 RB-WIRE14,"Two-wire path cable, 14 AWG, 2,500 ft reel",Control,REEL,Active,,0
-RB-9100,"Golf application valve, 1-1/2 in",Valves,EA,Active,,1
-RB-9150,"Golf application valve, 2 in",Valves,EA,Active,,1
-RB-6200,"Quick coupler valve, 1 in, locking cover",Valves,EA,Active,,0
-RB-6210,Quick coupler key with swivel hose ell,Valves,EA,Active,,0
-RB-SJ15,"Swing joint assembly, 1-1/2 in",Fittings,EA,Active,,0
-RB-SJ10,"Swing joint assembly, 1 in",Fittings,EA,Active,,0
+RB-9100,"GSV Series golf valve, 1-1/2 in, PRS-Dial",Valves,EA,Active,,1
+RB-9150,"GSV Series golf valve, 2 in, PRS-Dial",Valves,EA,Active,,1
+RB-6200,"44LRC quick coupling valve, 1 in, locking cover",Valves,EA,Active,,0
+RB-6210,44K quick coupler key with swivel hose ell,Valves,EA,Active,,0
+RB-SJ15,"Rain Bird swing joint, 1-1/2 in, ACME",Fittings,EA,Active,,0
+RB-SJ10,"Rain Bird swing joint, 1 in",Fittings,EA,Active,,0

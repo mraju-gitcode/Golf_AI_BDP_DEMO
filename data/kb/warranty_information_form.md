@@ -1,6 +1,8 @@
 ---
 id: KB-WARRANTY-FORM
 title: Golf Warranty Information Form
+source_system: Box
+synthetic: true
 source_url: https://www.rainbird.com/golf/support
 audience: public
 format: docx

@@ -1,6 +1,8 @@
 ---
 id: KB-TQC-Q3
 title: Technical and Quality Council Q3 2026
+source_system: Box
+synthetic: true
 source_url: internal
 audience: internal
 format: pdf

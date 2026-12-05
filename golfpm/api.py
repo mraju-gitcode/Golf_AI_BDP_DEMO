@@ -286,8 +286,27 @@ def generate_synthetic(per_category: int = 10, total: int | None = None, use_llm
 
 
 @app.get("/api/kb/search")
-def kb_search(q: str):
-    return knowledge.search(q, k=5)
+def kb_search(q: str, audience: str | None = None, k: int = 5):
+    """Ranked knowledge sections for a question, each with its citation (title, page, section, URL)."""
+    return [{"chunk_id": h["chunk_id"], "doc_id": h["doc_id"], "title": h["title"], "heading": h["heading"],
+             "page": h["page"], "url": h["source_url"], "audience": h["audience"], "synthetic": bool(h["synthetic"]),
+             "score": h["score"], "excerpt": " ".join(h["text"].split())[:280], "citation": knowledge.cite(h)}
+            for h in knowledge.search(q, k=min(k, 10), audience=audience or None, include_policy=True)]
+
+
+@app.get("/api/kb/stats")
+def kb_stats():
+    """The knowledge database behind the agents: tables, row counts and when it was indexed."""
+    con = knowledge.build()
+    try:
+        counts = {t: con.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("kb_documents", "kb_chunks")}
+        built = dict(con.execute("SELECT key, value FROM kb_meta").fetchall())
+        cols = {t: [r[1] for r in con.execute(f"PRAGMA table_info({t})")] for t in ("kb_documents", "kb_chunks")}
+        cited = con.execute("SELECT COUNT(*) FROM kb_chunks WHERE page IS NOT NULL").fetchone()[0]
+    finally:
+        con.close()
+    return {"database": "golfpm_knowledge.db (SQLite; Azure AI Search index in production)", "tables": counts,
+            "columns": cols, "chunks_with_page": cited, "built_at": built.get("built_at"), "fingerprint": built.get("fingerprint")}
 
 
 @app.get("/api/documents")
@@ -297,7 +316,10 @@ def list_documents():
     return {"documents": docs,
             "stats": {"total": len(docs), "indexed": sum(d["indexed"] for d in docs),
                       "public": sum(d["audience"] == "public" for d in docs),
-                      "internal": sum(d["audience"] == "internal" for d in docs)}}
+                      "internal": sum(d["audience"] == "internal" for d in docs),
+                      "rainbird": sum(bool(d.get("source_url")) and not d.get("synthetic") for d in docs),
+                      "standins": sum(bool(d.get("synthetic")) for d in docs),
+                      "chunks": sum(d.get("chunks") or 0 for d in docs)}}
 
 
 @app.get("/api/documents/file/{path:path}")
@@ -318,9 +340,13 @@ def document_preview(doc_id: str):
     if doc["file"].startswith("knowledge/"):
         md = documents.KB_DIR / (doc["file"].split("/", 1)[1].rsplit(".", 1)[0] + ".md")
         if md.exists():
-            meta, sections = documents.parse_md(md)
-            return {"kind": "sections", "doc": doc, "banner": documents.BANNER,
-                    "sections": [{"heading": h, "lines": [l.strip() for l in t.splitlines() if l.strip()]} for h, t in sections]}
+            meta, chunks = knowledge.parse(md)
+            banner = (documents.STANDIN.format(system=meta.get("source_system", "internal")) if doc.get("synthetic")
+                      else documents.EXTRACT.format(url=doc.get("source_url") or doc.get("web_url", "")))
+            return {"kind": "sections", "doc": doc, "banner": banner,
+                    "sections": [{"heading": c["heading"] + (f" (p. {c['page']})" if c["page"] else ""), "page": c["page"],
+                                  "url": c["citation_url"], "lines": [l.strip() for l in c["text"].splitlines() if l.strip()]}
+                                 for c in chunks]}
     if doc["format"] == "xlsx":
         from openpyxl import load_workbook
         ws = load_workbook(documents.OUT / doc["file"], read_only=True).active

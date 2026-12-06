@@ -54,8 +54,37 @@ def _email_detail(email: dict) -> dict:
     return {**email, "trace": store.events_for_email(email["id"]), "outbox": store.outbox_for_email(email["id"])}
 
 
+WARMUP: dict = {"done": False, "seconds": None, "model": None}
+
+
+def _warm_up():
+    """Build the knowledge and order databases and open the model connection before the first email,
+    so the first live email of a demo is as fast as the rest."""
+    import threading
+
+    def run():
+        t = time.time()
+        for step in (knowledge.build, lambda: __import__("golfpm.connectors.orders", fromlist=["source"]).source(),
+                     lambda: documents.load_manifest() or documents.build()):
+            try:
+                step()
+            except Exception as exc:  # warm-up is best effort; the request path builds on demand
+                store.log(None, None, "startup", f"Warm-up step failed: {type(exc).__name__}")
+        if llm_enabled():
+            try:
+                from . import llm
+                llm.triage("Warm-up: when will my order ship?", "Warm-up")
+                WARMUP["model"] = "ok"
+            except Exception as exc:
+                WARMUP["model"] = f"error: {type(exc).__name__}"
+        WARMUP.update(done=True, seconds=round(time.time() - t, 1))
+
+    threading.Thread(target=run, name="golfpm-warmup", daemon=True).start()
+
+
 @app.on_event("startup")
 def start_mailbox():
+    _warm_up()
     mailbox.start()
 
 
@@ -73,7 +102,12 @@ def activity(limit: int = 60):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "mode": mode_label(), "llm": llm_enabled()}
+    """Liveness plus what a smoke test after a deployment should check: model, mailbox, warm-up."""
+    mb = mailbox.live_status()
+    return {"status": "ok", "mode": mode_label(), "llm": llm_enabled(),
+            "mailbox": {"enabled": mb.get("enabled", False), "address": mb.get("address"),
+                        "connected": mb.get("connected", False), "last_error": mb.get("last_error")},
+            "warmup": WARMUP}
 
 
 # ---------- inbound mail ----------

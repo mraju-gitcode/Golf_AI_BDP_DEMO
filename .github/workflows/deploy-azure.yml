@@ -1,0 +1,72 @@
+# Continuous deployment to Azure Container Apps.
+# On every push to main (and on demand): CI must pass, then the image is built in Azure Container Registry
+# and the container app is moved to the new image. Secrets and app settings stay on the container app
+# (set once by deploy/azure/deploy.sh); this workflow only changes the image.
+#
+# One-time setup (see docs/AZURE_DEPLOYMENT.md, "CI/CD"):
+#   Repository variables: AZURE_CLIENT_ID, AZURE_TENANT_ID, AZURE_SUBSCRIPTION_ID,
+#                         AZURE_RESOURCE_GROUP, AZURE_ACR_NAME, AZURE_CONTAINERAPP_NAME
+#   A federated credential (OpenID Connect) for this repo's main branch on an app registration or
+#   user-assigned identity with Contributor on the resource group and AcrPush on the registry.
+#   No passwords or keys are stored in GitHub.
+# Until AZURE_CLIENT_ID is set, the deploy job is skipped and only CI runs.
+name: Deploy to Azure
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["docs/**", "**.md"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-azure
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    needs: ci
+    if: vars.AZURE_CLIENT_ID != ''
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+      ACR: ${{ vars.AZURE_ACR_NAME }}
+      APP: ${{ vars.AZURE_CONTAINERAPP_NAME }}
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Sign in to Azure (OpenID Connect, no stored secrets)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Build the image in Azure Container Registry
+        run: az acr build -r "$ACR" -t "golfpm-assist:$TAG" -t "golfpm-assist:latest" . -o none
+
+      - name: Deploy the new image
+        run: |
+          az config set extension.use_dynamic_install=yes_without_prompt -o none
+          az containerapp update -n "$APP" -g "$RG" --image "$ACR.azurecr.io/golfpm-assist:$TAG" -o none
+
+      - name: Smoke test
+        run: |
+          URL="https://$(az containerapp show -n "$APP" -g "$RG" --query properties.configuration.ingress.fqdn -o tsv)"
+          # 200 = up; 401/302 = up behind Entra ID sign-in (the health details are then behind the login)
+          for i in $(seq 1 30); do
+            code=$(curl -s -o health.json -w '%{http_code}' "$URL/api/health" || true)
+            if [ "$code" = "200" ] || [ "$code" = "401" ] || [ "$code" = "302" ]; then
+              echo "Up ($code) at $URL"; [ "$code" = "200" ] && cat health.json; exit 0
+            fi
+            sleep 10
+          done
+          echo "Health check failed at $URL/api/health (last status $code)"; exit 1

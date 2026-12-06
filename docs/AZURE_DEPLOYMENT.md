@@ -69,7 +69,9 @@ commit and updates the app in place.
 ## Step 3. Check it
 
 - Open the printed address: the Dashboard should show **AI model connected**.
-- `https://<app address>/api/health` returns `{"status": "ok", "mode": "LLM (Azure OpenAI, gpt-5-mini)", ...}`.
+- `https://<app address>/api/health` returns `{"status": "ok", "mode": "LLM (Azure OpenAI, gpt-5-mini)", ...}`,
+  plus `mailbox.connected` (true once the mailbox login works) and `warmup.done` / `warmup.model` (the knowledge
+  and order databases are built and the model answered, about 10 seconds after start).
 - With a mailbox configured, send one of the demo emails (docs/LIVE_DEMO.md) and watch Live activity.
 - Logs: `az containerapp logs show -n golfpm-assist -g golfpm-assist-rg --follow`
 
@@ -83,6 +85,42 @@ authentication with Microsoft Entra ID:
    and **Unauthenticated requests** to *HTTP 302 redirect*.
 3. To limit it to named people: Entra ID, **Enterprise applications**, the new app, **Properties**, set
    *Assignment required* to Yes, then add Chris, Rajeev and the Rain Bird reviewers under **Users and groups**.
+
+## CI/CD with GitHub Actions
+
+Two workflows in `.github/workflows`:
+
+| Workflow | Runs on | Does |
+|---|---|---|
+| `ci.yml` | Every pull request and every push to a branch other than main | Unit tests, the 44-case evaluation (offline, no keys), container build |
+| `deploy-azure.yml` | Every push to main (code changes, not docs) and on demand | Runs CI, builds the image in ACR tagged with the commit, moves the container app to it, checks `/api/health` |
+
+The deploy workflow only changes the image: secrets and settings stay on the container app from Step 2. It
+signs in to Azure with OpenID Connect, so no Azure password or key is stored in GitHub. Until the variables
+below exist it skips the deploy and only runs CI.
+
+One-time setup, after Step 2 has created the resource group, registry and app:
+
+```bash
+RG=golfpm-assist-rg; APP=golfpm-assist; REPO=mraju-gitcode/Golf_AI_BDP_DEMO
+ACR=$(az acr list -g $RG --query "[0].name" -o tsv)
+SUB=$(az account show --query id -o tsv); TENANT=$(az account show --query tenantId -o tsv)
+CLIENT=$(az ad app create --display-name golfpm-assist-github --query appId -o tsv)
+az ad sp create --id $CLIENT -o none
+az role assignment create --assignee $CLIENT --role Contributor --scope /subscriptions/$SUB/resourceGroups/$RG -o none
+az role assignment create --assignee $CLIENT --role AcrPush --scope $(az acr show -n $ACR --query id -o tsv) -o none
+az ad app federated-credential create --id $CLIENT --parameters '{"name":"github-production","issuer":"https://token.actions.githubusercontent.com","subject":"repo:'$REPO':environment:production","audiences":["api://AzureADTokenExchange"]}'
+echo "AZURE_CLIENT_ID=$CLIENT AZURE_TENANT_ID=$TENANT AZURE_SUBSCRIPTION_ID=$SUB AZURE_RESOURCE_GROUP=$RG AZURE_ACR_NAME=$ACR AZURE_CONTAINERAPP_NAME=$APP"
+```
+
+Then in GitHub, **Settings, Environments**, create an environment named `production` (optionally with a
+required reviewer, so each deploy waits for approval), and under **Settings, Secrets and variables, Actions,
+Variables** add the six values printed above. The next push to main deploys; **Actions, Deploy to Azure, Run
+workflow** deploys on demand.
+
+**Before a live demo:** do not push to main in the hour before. A deploy starts a new revision, and for a
+few seconds the old and the new revision both watch the mailbox, so an email arriving in that window can be
+answered twice; the new revision also starts with an empty case history.
 
 ## How this pilot deployment behaves
 

@@ -52,7 +52,8 @@ def handle(email: dict, intake: dict, triage: dict, case: dict, followup: bool =
                         customer_reply=reply("ack", wrap_reply(email,
                             "For your safety, please do not reset, open or work on the equipment, and keep people away "
                             "from it. A technical specialist has been notified and will contact you as a priority.")),
-                        forward={"to": owner, "summary": "URGENT SAFETY: " + summarize(email, text)},
+                        forward={"to": owner, "summary": "URGENT SAFETY: possible electrical, fire or storm damage reported. "
+                                 "The customer was told not to reset or work on the equipment; no troubleshooting was given."},
                         teams={"to": owner, "text": f"URGENT safety escalation from {sender['account_name']}"},
                         case_status="escalated", checks={"no_steps": True})
 

@@ -164,6 +164,8 @@ export interface EmailAttachment {
 
 export interface EmailResultSummary {
   action: string;
+  /** What actually happened: the action, or 'draft' (reply waiting in CSR Review) or 'blocked' (suspicious email). */
+  outcome?: string;
   reason: string;
   category: number | string | null;
   category_name?: string;

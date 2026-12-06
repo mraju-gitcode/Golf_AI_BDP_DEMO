@@ -298,6 +298,8 @@ def node_deliver(state: State) -> State:
     else:
         if d.get("customer_reply"):
             status = "sent" if mode == "send" else "pending_review"
+            if d["action"] == "escalate" and d.get("checks", {}).get("no_steps"):
+                status = "sent"  # fixed safety / hand-off notice with no troubleshooting: the customer gets it at once
             kind = d["customer_reply"]["kind"]
             store.add_outbox(cid, eid, "reply", recipient, sent_subject, d["customer_reply"]["body"], status,
                              {"reply_kind": kind, "category": cat, "checks": state.get("guard", []), "sources": d.get("sources", [])})

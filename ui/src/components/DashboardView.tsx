@@ -323,7 +323,7 @@ export function DashboardView({ metrics, loading, onRefresh, reviewQueue = [], r
           ) : (
             <ul className="divide-y divide-[#EEF2F0] dark:divide-[#202E27]">
               {recentEmails.slice(0, 5).map((e) => {
-                const disp = getActionDisplay(e.result?.action);
+                const disp = getActionDisplay(e.result?.outcome ?? e.result?.action);
                 const sender = (e.from_addr || e.from || '').split('@')[0].replace(/[._]/g, ' ');
                 return (
                   <li key={e.id}>

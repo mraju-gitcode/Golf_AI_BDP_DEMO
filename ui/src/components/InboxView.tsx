@@ -399,7 +399,7 @@ export function InboxView({
   };
 
   const selectedSender = selectedEmail?.from_addr || selectedEmail?.from || '';
-  const selectedAction = getActionDisplay(selectedEmail?.result?.action);
+  const selectedAction = getActionDisplay(selectedEmail?.result?.outcome ?? selectedEmail?.result?.action);
   const canResend =
     selectedTestCaseId !== null && Boolean(sentTestCaseMap[selectedTestCaseId]);
 
@@ -611,7 +611,7 @@ export function InboxView({
           ) : (
             processedEmails.map((item) => {
               const isSelected = selectedEmail?.id === item.id;
-              const actionDisp = getActionDisplay(item.result?.action);
+              const actionDisp = getActionDisplay(item.result?.outcome ?? item.result?.action);
               const senderAddr = item.from_addr || item.from || '';
               return (
                 <button

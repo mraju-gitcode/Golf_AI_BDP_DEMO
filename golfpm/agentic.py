@@ -186,7 +186,9 @@ def policy_gate(email, run: dict, log) -> dict:
         return policy
     log("policy", f"Policy gate: agent decision '{sub['action']}' approved", {"reason": sub["reason"]})
     reply = policy.get("customer_reply")
-    if reply and sub["reply_body"]:
+    # Hand-offs (route / escalate) keep the approved acknowledgement: the customer is told who will follow up,
+    # never the agent's own account of why (for example "I don't have access to that order").
+    if reply and sub["reply_body"] and policy["action"] not in ("route", "escalate"):
         candidate = wrap_reply(email, sub["reply_body"])
         failed = [r["check"] for r in guardrails.check(candidate, policy) if not r["passed"]]
         if failed:

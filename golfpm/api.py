@@ -50,12 +50,59 @@ class TakeOver(BaseModel):
     csr: str = "GolfPM CSR"
 
 
+def _with_outcome(emails: list[dict]) -> list[dict]:
+    """What the console shows for each email: the agent's action, refined by what actually happened.
+    A reply still waiting in CSR Review is a draft, not an answer; a phishing or injection email is blocked."""
+    pending = {o["email_id"] for o in store.list_outbox("pending_review") if o["kind"] == "reply"}
+    for e in emails:
+        r = e.get("result")
+        if not r:
+            continue
+        outcome = r["action"]
+        if str(r.get("reason", "")).startswith("Suspicious email"):
+            outcome = "blocked"
+        elif outcome == "reply" and e["id"] in pending:
+            outcome = "draft"
+        r["outcome"] = outcome
+    return emails
+
+
 def _email_detail(email: dict) -> dict:
+    email = _with_outcome([email])[0]
     return {**email, "trace": store.events_for_email(email["id"]), "outbox": store.outbox_for_email(email["id"])}
+
+
+WARMUP: dict = {"done": False, "seconds": None, "model": None}
+
+
+def _warm_up():
+    """Build the knowledge and order databases and open the model connection before the first email,
+    so the first live email of a demo is as fast as the rest."""
+    import threading
+
+    def run():
+        t = time.time()
+        for step in (knowledge.build, lambda: __import__("golfpm.connectors.orders", fromlist=["source"]).source(),
+                     lambda: documents.load_manifest() or documents.build()):
+            try:
+                step()
+            except Exception as exc:  # warm-up is best effort; the request path builds on demand
+                store.log(None, None, "startup", f"Warm-up step failed: {type(exc).__name__}")
+        if llm_enabled():
+            try:
+                from . import llm
+                llm.triage("Warm-up: when will my order ship?", "Warm-up")
+                WARMUP["model"] = "ok"
+            except Exception as exc:
+                WARMUP["model"] = f"error: {type(exc).__name__}"
+        WARMUP.update(done=True, seconds=round(time.time() - t, 1))
+
+    threading.Thread(target=run, name="golfpm-warmup", daemon=True).start()
 
 
 @app.on_event("startup")
 def start_mailbox():
+    _warm_up()
     mailbox.start()
 
 
@@ -73,7 +120,12 @@ def activity(limit: int = 60):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "mode": mode_label(), "llm": llm_enabled()}
+    """Liveness plus what a smoke test after a deployment should check: model, mailbox, warm-up."""
+    mb = mailbox.live_status()
+    return {"status": "ok", "mode": mode_label(), "llm": llm_enabled(),
+            "mailbox": {"enabled": mb.get("enabled", False), "address": mb.get("address"),
+                        "connected": mb.get("connected", False), "last_error": mb.get("last_error")},
+            "warmup": WARMUP}
 
 
 # ---------- inbound mail ----------
@@ -86,7 +138,7 @@ def send_email(msg: InboundEmail):
 
 @app.get("/api/emails")
 def list_emails():
-    return store.list_emails()
+    return _with_outcome(store.list_emails())
 
 
 @app.get("/api/emails/{email_id}")
@@ -223,9 +275,9 @@ def outbox():
 @app.get("/api/metrics")
 def metrics():
     cfg = get_config()
-    emails = [e for e in store.list_emails() if e.get("result")]
+    emails = [e for e in _with_outcome(store.list_emails()) if e.get("result")]
     results = [e["result"] for e in emails]
-    actions = Counter(r["action"] for r in results)
+    actions = Counter(r["outcome"] for r in results)
     by_cat = Counter(str(r["category"]) for r in results if r["category"])
     handled = sum(1 for r in results if r["category"] in (1, 2, 3) and r["action"] in ("reply", "ask", "approval"))
     queue = review_queue()

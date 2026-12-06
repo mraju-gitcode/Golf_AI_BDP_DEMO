@@ -50,7 +50,25 @@ class TakeOver(BaseModel):
     csr: str = "GolfPM CSR"
 
 
+def _with_outcome(emails: list[dict]) -> list[dict]:
+    """What the console shows for each email: the agent's action, refined by what actually happened.
+    A reply still waiting in CSR Review is a draft, not an answer; a phishing or injection email is blocked."""
+    pending = {o["email_id"] for o in store.list_outbox("pending_review") if o["kind"] == "reply"}
+    for e in emails:
+        r = e.get("result")
+        if not r:
+            continue
+        outcome = r["action"]
+        if str(r.get("reason", "")).startswith("Suspicious email"):
+            outcome = "blocked"
+        elif outcome == "reply" and e["id"] in pending:
+            outcome = "draft"
+        r["outcome"] = outcome
+    return emails
+
+
 def _email_detail(email: dict) -> dict:
+    email = _with_outcome([email])[0]
     return {**email, "trace": store.events_for_email(email["id"]), "outbox": store.outbox_for_email(email["id"])}
 
 
@@ -120,7 +138,7 @@ def send_email(msg: InboundEmail):
 
 @app.get("/api/emails")
 def list_emails():
-    return store.list_emails()
+    return _with_outcome(store.list_emails())
 
 
 @app.get("/api/emails/{email_id}")
@@ -257,9 +275,9 @@ def outbox():
 @app.get("/api/metrics")
 def metrics():
     cfg = get_config()
-    emails = [e for e in store.list_emails() if e.get("result")]
+    emails = [e for e in _with_outcome(store.list_emails()) if e.get("result")]
     results = [e["result"] for e in emails]
-    actions = Counter(r["action"] for r in results)
+    actions = Counter(r["outcome"] for r in results)
     by_cat = Counter(str(r["category"]) for r in results if r["category"])
     handled = sum(1 for r in results if r["category"] in (1, 2, 3) and r["action"] in ("reply", "ask", "approval"))
     queue = review_queue()

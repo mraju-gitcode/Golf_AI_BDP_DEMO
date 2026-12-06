@@ -26,6 +26,8 @@ export const DEFAULT_CATEGORY_NAMES: Record<string, string> = {
 
 const ACTION_MAP: Record<string, ActionDisplay> = {
   reply: { label: 'Answered', color: 'green' },
+  draft: { label: 'Draft awaiting CSR', color: 'amber' },
+  blocked: { label: 'Blocked: suspicious', color: 'red' },
   ask: { label: 'Asked for details', color: 'blue' },
   approval: { label: 'Awaiting CSR approval', color: 'amber' },
   route: { label: 'Routed to owner', color: 'blue' },

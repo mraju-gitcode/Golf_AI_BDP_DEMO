@@ -222,7 +222,7 @@ export function InlineResult({
   }, [replayKey, email.id, trace.length]);
 
   const done = shown >= trace.length;
-  const action = getActionDisplay(email.result?.action);
+  const action = getActionDisplay(email.result?.outcome ?? email.result?.action);
   const pending = outbox.filter((m) => m.status === 'pending_review' || m.status === 'pending_approval');
 
   return (
